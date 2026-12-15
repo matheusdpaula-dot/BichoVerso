@@ -38,7 +38,10 @@ limpeza automática de aparelhos que pararam de jogar (45 dias) e uma página "S
 
 `node tools/build-file.mjs` (depois de `cd tools && npm install`) gera `dist/BichoVerso.html`: o jogo inteiro num
 arquivo só, que abre sem internet e sem servidor. O bicho fica salvo no navegador de quem abriu. Funciona no Android
-(abrir com o Chrome) e no computador; a pré-visualização do WhatsApp no iPhone não roda jogos. Essa versão não manda
+(abrir com o Chrome) e no computador; a pré-visualização do WhatsApp no iPhone não roda jogos.
+Para o iPhone, o mesmo arquivo sai também como `dist/github-pages/index.html`: envie para um repositório do GitHub e
+ative o GitHub Pages (Settings → Pages → Deploy from a branch → main / root) para ter um link que abre em qualquer
+celular. Essa versão não manda
 avisos no celular (eles precisam do servidor).
 
 ## Testar no seu computador

@@ -28,7 +28,7 @@ const MSG = {
   artifact:
     'Esta é a versão de teste aberta dentro do Claude: o relógio do bicho continua correndo com o jogo fechado, mas avisos no celular só funcionam na versão instalada pelo seu servidor (veja docs/DEPLOY.md).',
   file:
-    'Esta é a versão em arquivo do BichoVerso: o relógio do bicho continua correndo com o jogo fechado, mas avisos no celular só funcionam na versão publicada na internet.',
+    'Esta versão do BichoVerso funciona sem servidor: o relógio do bicho continua correndo com o jogo fechado, mas os avisos no celular só funcionam na versão com o servidor de notificações (veja o guia de publicação).',
   noSw: 'Este navegador não permite service workers (talvez esteja em modo anônimo), então não dá para avisar com o app fechado.',
   noPush:
     'Este navegador não recebe notificações push. Tente o Chrome, Edge, Firefox ou Safari atualizados (no iPhone, pelo ícone na Tela de Início).',

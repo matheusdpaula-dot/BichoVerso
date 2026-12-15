@@ -76,3 +76,8 @@ fs.mkdirSync(outDir, { recursive: true });
 const out = path.join(outDir, 'BichoVerso.html');
 fs.writeFileSync(out, html);
 console.log(`wrote ${out} (${(fs.statSync(out).size / 1024).toFixed(0)} KB)`);
+// Same page named index.html, ready to upload to GitHub Pages (or any static host) → a link that works on iPhone.
+const pagesDir = path.join(outDir, 'github-pages');
+fs.mkdirSync(pagesDir, { recursive: true });
+fs.writeFileSync(path.join(pagesDir, 'index.html'), html);
+console.log(`wrote ${path.join(pagesDir, 'index.html')}`);
