@@ -34,6 +34,13 @@ Passo a passo detalhado e solução de problemas: [docs/DEPLOY.md](docs/DEPLOY.m
 Pronto para uso público: limite de pedidos por conexão, proteção contra dados malformados, cabeçalhos de segurança,
 limpeza automática de aparelhos que pararam de jogar (45 dias) e uma página "Sobre e privacidade" no jogo.
 
+## Link grátis pelo GitHub Pages
+
+O `index.html` da raiz deste repositório é o jogo inteiro num arquivo só (gerado por `node tools/build-file.mjs`).
+Ative **Settings → Pages → Deploy from a branch → main / (root)** e o jogo fica em
+`https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`, um link que abre em qualquer celular, iPhone incluso.
+Essa versão não manda avisos no celular; para isso, publique também no Render (seção acima).
+
 ## Arquivo único para mandar pelo WhatsApp
 
 `node tools/build-file.mjs` (depois de `cd tools && npm install`) gera `dist/BichoVerso.html`: o jogo inteiro num
