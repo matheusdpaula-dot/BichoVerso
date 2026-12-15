@@ -1,0 +1,119 @@
+{
+ "total_results": 1,
+ "page": 1,
+ "per_page": 1,
+ "results": [
+  {
+   "id": 74701,
+   "name": "Hydrochoerus isthmius",
+   "rank": "species",
+   "iconic_taxon_name": "Mammalia",
+   "preferred_common_name": "capivara-do-panamá",
+   "observations_count": 1234,
+   "default_photo": {
+    "id": 103,
+    "license_code": "cc-by",
+    "attribution": "(c) Outra Pessoa, CC BY-NC",
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/103/square.jpg",
+    "square_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/103/square.jpg",
+    "medium_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/103/medium.jpg",
+    "flags": []
+   },
+   "conservation_status": {
+    "authority": "IUCN Red List",
+    "status": "DD",
+    "iucn": 0,
+    "place": null
+   },
+   "ancestor_ids": [
+    48460,
+    1,
+    2,
+    355675,
+    40151,
+    848317,
+    848320,
+    848323,
+    43698,
+    45851,
+    1050047,
+    47194,
+    74701
+   ],
+   "ancestors": [
+    {
+     "id": 48460,
+     "name": "Life",
+     "rank": "stateofmatter",
+     "preferred_common_name": "Vida"
+    },
+    {
+     "id": 1,
+     "name": "Animalia",
+     "rank": "kingdom",
+     "preferred_common_name": "Animais"
+    },
+    {
+     "id": 2,
+     "name": "Chordata",
+     "rank": "phylum",
+     "preferred_common_name": "Cordados"
+    },
+    {
+     "id": 355675,
+     "name": "Vertebrata",
+     "rank": "subphylum",
+     "preferred_common_name": "Vertebrados"
+    },
+    {
+     "id": 40151,
+     "name": "Mammalia",
+     "rank": "class",
+     "preferred_common_name": "Mamíferos"
+    },
+    {
+     "id": 848317,
+     "name": "Theria",
+     "rank": "subclass",
+     "preferred_common_name": null
+    },
+    {
+     "id": 848320,
+     "name": "Eutheria",
+     "rank": "infraclass",
+     "preferred_common_name": null
+    },
+    {
+     "id": 43698,
+     "name": "Rodentia",
+     "rank": "order",
+     "preferred_common_name": "Roedores"
+    },
+    {
+     "id": 45851,
+     "name": "Hystricomorpha",
+     "rank": "suborder",
+     "preferred_common_name": null
+    },
+    {
+     "id": 1050047,
+     "name": "Caviidae",
+     "rank": "family",
+     "preferred_common_name": "Cavídeos"
+    },
+    {
+     "id": 47193,
+     "name": "Hydrochoerinae",
+     "rank": "subfamily",
+     "preferred_common_name": null
+    },
+    {
+     "id": 47194,
+     "name": "Hydrochoerus",
+     "rank": "genus",
+     "preferred_common_name": "Capivaras"
+    }
+   ]
+  }
+ ]
+}

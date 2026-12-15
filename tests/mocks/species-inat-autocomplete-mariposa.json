@@ -1,0 +1,83 @@
+{
+ "total_results": 4,
+ "page": 1,
+ "per_page": 20,
+ "results": [
+  {
+   "id": 81708,
+   "name": "Ascalapha odorata",
+   "rank": "species",
+   "iconic_taxon_name": "Insecta",
+   "preferred_common_name": "<img src=x onerror=alert(1)>mariposa-bruxa   \u0007",
+   "ancestor_ids": [
+    48460,
+    1,
+    47120,
+    372739,
+    47158,
+    184884,
+    47157,
+    81707
+   ],
+   "is_active": true,
+   "observations_count": 15000,
+   "default_photo": {
+    "attribution": "(c) Alguém",
+    "square_url": "http://inaturalist-open-data.s3.amazonaws.com/photos/301/square.jpg",
+    "medium_url": "http://inaturalist-open-data.s3.amazonaws.com/photos/301/medium.jpg"
+   }
+  },
+  {
+   "id": 50812,
+   "name": "Heliconius erato",
+   "rank": "species",
+   "iconic_taxon_name": "Insecta",
+   "preferred_common_name": "borboleta-maracujá",
+   "ancestor_ids": [
+    1,
+    47120,
+    47158,
+    47157,
+    47224,
+    50812
+   ],
+   "is_active": true,
+   "default_photo": {
+    "attribution": "x",
+    "square_url": "javascript:alert(1)",
+    "medium_url": "javascript:alert(1)"
+   }
+  },
+  {
+   "id": 47637,
+   "name": "Bombyx mori",
+   "rank": "species",
+   "iconic_taxon_name": "Insecta",
+   "preferred_common_name": "bicho-da-seda",
+   "ancestor_ids": [
+    1,
+    47158,
+    47157,
+    47637
+   ],
+   "is_active": true,
+   "default_photo": {
+    "attribution": "(c) Y",
+    "square_url": "https://static.inaturalist.org/photos/302/square.jpeg"
+   }
+  },
+  {
+   "id": 47380,
+   "name": "Saturniidae",
+   "rank": "family",
+   "iconic_taxon_name": "Insecta",
+   "preferred_common_name": "saturnídeos"
+  },
+  {
+   "id": "nope",
+   "name": 12,
+   "rank": "species"
+  },
+  null
+ ]
+}

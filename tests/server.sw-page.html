@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>BichoVerso — teste do service worker</title>
+</head>
+<body>
+  <!-- Served (copied next to sw.js) by tests/server.sw.test.mjs; not part of the app. -->
+  <h1>Teste do service worker</h1>
+  <pre id="out">carregando…</pre>
+  <script type="module">
+    import * as client from './js/push/client.js';
+    window.__client = client;
+    const out = { errors: [] };
+    try {
+      const reg = await client.registerServiceWorker();
+      out.registered = !!reg;
+      out.scope = reg ? reg.scope : null;
+      const ready = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((r) => setTimeout(() => r(null), 8000)),
+      ]);
+      out.active = !!(ready && ready.active);
+      out.state = ready && ready.active ? ready.active.state : null;
+      out.pushManager = 'PushManager' in window && !!(ready && ready.pushManager);
+      out.support = client.pushSupport();
+      out.permission = client.notificationPermission();
+    } catch (e) {
+      out.errors.push(String((e && e.stack) || e));
+    }
+    window.__swCheck = out;
+    document.getElementById('out').textContent = JSON.stringify(out, null, 2);
+  </script>
+</body>
+</html>

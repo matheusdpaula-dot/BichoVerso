@@ -1,0 +1,82 @@
+{
+ "total_results": 1,
+ "results": [
+  {
+   "id": 81708,
+   "name": "Ascalapha odorata",
+   "rank": "species",
+   "iconic_taxon_name": "Insecta",
+   "preferred_common_name": "mariposa-bruxa",
+   "observations_count": 15000,
+   "default_photo": null,
+   "ancestors": [
+    {
+     "id": 48460,
+     "name": "Life",
+     "rank": "stateofmatter",
+     "preferred_common_name": null
+    },
+    {
+     "id": 1,
+     "name": "Animalia",
+     "rank": "kingdom",
+     "preferred_common_name": "Animais"
+    },
+    {
+     "id": 47120,
+     "name": "Arthropoda",
+     "rank": "phylum",
+     "preferred_common_name": "Artrópodes"
+    },
+    {
+     "id": 372739,
+     "name": "Hexapoda",
+     "rank": "subphylum",
+     "preferred_common_name": null
+    },
+    {
+     "id": 47158,
+     "name": "Insecta",
+     "rank": "class",
+     "preferred_common_name": "Insetos"
+    },
+    {
+     "id": 184884,
+     "name": "Pterygota",
+     "rank": "subclass",
+     "preferred_common_name": null
+    },
+    {
+     "id": 47157,
+     "name": "Lepidoptera",
+     "rank": "order",
+     "preferred_common_name": "Borboletas e mariposas"
+    },
+    {
+     "id": 121850,
+     "name": "Noctuoidea",
+     "rank": "superfamily",
+     "preferred_common_name": null
+    },
+    {
+     "id": 121853,
+     "name": "Erebidae",
+     "rank": "family",
+     "preferred_common_name": null
+    },
+    {
+     "id": 561158,
+     "name": "Erebinae",
+     "rank": "subfamily",
+     "preferred_common_name": null
+    },
+    {
+     "id": 81707,
+     "name": "Ascalapha",
+     "rank": "genus",
+     "preferred_common_name": null
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>BichoVerso — seu bicho virtual</title>
+  <meta name="description" content="Escolha qualquer animal, choque o ovo e cuide do seu bicho virtual: comida, água, remédio e muita brincadeira.">
+  <meta name="theme-color" content="#ffc83d" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121a2c" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="BichoVerso">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Fredoka (font-display: swap). Loaded non-blocking (media flipped to "all" by main.js); system rounded fallbacks otherwise. -->
+  <link id="font-css" rel="stylesheet" media="print" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="modulepreload" href="js/main.js">
+</head>
+<body>
+  <div id="app" class="app" aria-live="off">
+    <div class="splash" role="status">
+      <svg class="splash-egg" viewBox="0 0 64 64" width="88" height="88" aria-hidden="true">
+        <path d="M33 10c4-6 12-7 17-4-3 6-10 9-17 4z" fill="#3fb67a"/><path d="M31 11c-3-5-9-6-13-3 3 5 8 7 13 3z" fill="#5ccf8e"/>
+        <path d="M32 9c10 0 19 14 19 27a19 19 0 0 1-38 0C13 23 22 9 32 9z" fill="#fff6e0" stroke="#1f2a44" stroke-width="3"/>
+        <g fill="#ff8a5b"><ellipse cx="24.5" cy="34" rx="2.8" ry="3.4"/><ellipse cx="29.5" cy="29.5" rx="2.8" ry="3.4"/><ellipse cx="35.5" cy="29.5" rx="2.8" ry="3.4"/><ellipse cx="40.5" cy="34" rx="2.8" ry="3.4"/><path d="M32 35.5c4 0 8 4.6 8 7.8 0 2.6-2 3.7-4 3.7-1.5 0-2.4-.7-4-.7s-2.5.7-4 .7c-2 0-4-1.1-4-3.7 0-3.2 4-7.8 8-7.8z"/></g>
+      </svg>
+      <p class="splash-name">BichoVerso</p>
+      <p class="splash-text">Carregando…</p>
+      <p class="splash-slow">Está demorando? Verifique a conexão e recarregue a página.</p>
+    </div>
+  </div>
+  <div id="overlays"></div>
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+  <noscript><p class="noscript">Ative o JavaScript para jogar o BichoVerso.</p></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

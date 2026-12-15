@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BichoVerso — galeria do renderizador</title>
+<style>
+  :root { color-scheme: light; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; background: #f4f1ea; color: #2a2430; }
+  header { padding: 18px 22px 6px; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  h2 { margin: 26px 22px 10px; font-size: 17px; }
+  p.note { margin: 0 22px; color: #6a6070; font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; padding: 0 22px; }
+  .card { background: #fff; border-radius: 14px; box-shadow: 0 1px 3px #0002; padding: 6px 6px 8px; text-align: center; }
+  .card svg { display: block; margin: 0 auto; width: 100%; height: auto; max-width: 160px; }
+  .card b { display: block; font-size: 12.5px; }
+  .card small { display: block; font-size: 11px; color: #7a7080; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 22px; align-items: stretch; }
+  .row .card { flex: 0 0 132px; }
+  .row .label { flex: 0 0 100%; font-weight: 600; font-size: 13px; }
+  .scenes { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; padding: 0 22px; }
+  .scene { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 3px #0002; }
+  .scene .box { height: 160px; position: relative; }
+  .scene b { display: block; font-size: 12px; padding: 5px 8px; }
+  #live { display: grid; grid-template-columns: minmax(280px, 1.6fr) minmax(240px, 1fr); gap: 16px; padding: 0 22px 30px; }
+  #liveBox { height: 420px; border-radius: 18px; overflow: hidden; position: relative; box-shadow: 0 2px 8px #0003; background: #bfe6ff; }
+  #ctrl { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+  #ctrl label { display: flex; gap: 8px; align-items: center; }
+  #ctrl select, #ctrl input[type=number] { flex: 1; padding: 4px; }
+  #ctrl .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  #ctrl button { padding: 7px 10px; border: 0; border-radius: 10px; background: #5a4ad0; color: #fff; font-weight: 600; cursor: pointer; }
+  #ctrl button:disabled { opacity: .5; }
+  #log { font: 12px ui-monospace, monospace; color: #5a5060; min-height: 1.4em; }
+  @media (max-width: 720px) { #live { grid-template-columns: 1fr; } #liveBox { height: 340px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>BichoVerso — galeria do renderizador</h1>
+  <p class="note" style="margin:0">QA visual: todos os planos × variantes, fases, humores, cenários (dia/noite) e animações de ação.</p>
+</header>
+
+<h2>Palco ao vivo</h2>
+<section id="live">
+  <div id="liveBox"></div>
+  <div id="ctrl">
+    <label>Espécie <select id="cSpecies"></select></label>
+    <label>Fase <select id="cStage"></select></label>
+    <label>Humor <select id="cMood"></select></label>
+    <label>Habitat <select id="cHabitat"></select></label>
+    <label>Comida <select id="cFood"><option value="">(dieta)</option></select></label>
+    <label><input type="checkbox" id="cNight"> Noite</label>
+    <label>Cocôs <input type="number" id="cPoops" min="0" max="5" value="1"></label>
+    <div class="btns" id="cActions"></div>
+    <div id="log">pronto</div>
+  </div>
+</section>
+
+<h2>Planos × variantes (adulto, feliz)</h2>
+<div class="grid" id="variants"></div>
+
+<h2>Fases</h2>
+<div id="stages"></div>
+
+<h2>Humores</h2>
+<div id="moods"></div>
+
+<h2>Cenários (dia e noite)</h2>
+<div class="scenes" id="scenes"></div>
+
+<h2 id="realTitle" hidden>Espécies reais (catálogo)</h2>
+<div class="grid" id="real"></div>
+
+<script type="module">
+import { petSVG, createStage } from './js/render/index.js';
+import { PLANS, HABITATS, STAGES, FOODS } from './js/data/plans.js';
+
+// ------------------------------------------------------------------ inline demo species
+const DEMO = [
+ ['leao','Leão','quadruped','feline',{body:'#d9a24a',belly:'#f3dfb0',accent:'#8a4a1c',eye:'#c98a1a'},'none',['mane','tail-tuft','whiskers','ears-round'],'large','savanna'],
+ ['tigre','Tigre','quadruped','feline',{body:'#e8862a',belly:'#fbefdc',accent:'#2a1a12',eye:'#d9a521'},'stripes',['whiskers','ears-round','tail-long'],'large','rainforest'],
+ ['onca','Onça','quadruped','feline',{body:'#d9a441',belly:'#f3e2b8',accent:'#3a2a17',eye:'#c9a227'},'rosettes',['whiskers','ears-round','tail-long'],'large','rainforest'],
+ ['gato','Gato','quadruped','feline',{body:'#9a9aa4',belly:'#eeeef2',accent:'#5a5a66',eye:'#7ac04a'},'stripes',['whiskers','ears-pointy','tail-long'],'small','urban'],
+ ['cachorro','Cachorro','quadruped','canine',{body:'#c98a4a',belly:'#f6e6cc',accent:'#6a3a1a',eye:'#5a3010'},'none',['ears-long','tail-long'],'medium','urban'],
+ ['lobo','Lobo-guará','quadruped','canine',{body:'#c8642a',belly:'#f2d2b0',accent:'#2a1a12',eye:'#c9a227'},'none',['ears-pointy','long-legs','mane','tail-bushy'],'medium','grassland'],
+ ['raposa','Raposa','quadruped','canine',{body:'#e0702a',belly:'#fff4ea',accent:'#3a2016',eye:'#8a5a10'},'none',['ears-pointy','tail-bushy'],'small','forest'],
+ ['vaca','Vaca','quadruped','bovine',{body:'#f4f0ea',belly:'#f6c6c0',accent:'#2a2420',eye:'#3a2a20'},'patches',['horns','tail-tuft'],'large','farm'],
+ ['ovelha','Ovelha','quadruped','bovine',{body:'#f4efe4',belly:'#3a3030',accent:'#d8cfc0',eye:'#5a4020'},'none',['fluffy','tail-short'],'medium','farm'],
+ ['cavalo','Cavalo','quadruped','equine',{body:'#8a5a34',belly:'#c8a07a',accent:'#2a1a12',eye:'#3a2010'},'none',['mane','tail-long'],'large','farm'],
+ ['zebra','Zebra','quadruped','equine',{body:'#f6f6f2',belly:'#f0f0ec',accent:'#1e1e22',eye:'#3a2010'},'stripes',['mane'],'large','savanna'],
+ ['cervo','Cervo','quadruped','deer',{body:'#b8783e',belly:'#f4e2c8',accent:'#5a3a1a',eye:'#3a2010'},'spots',['antlers','tail-short'],'medium','forest'],
+ ['porco','Porco','quadruped','pig',{body:'#f6b8b8',belly:'#ffd6d6',accent:'#d88a8a',eye:'#3a2020'},'none',['tail-short'],'medium','farm'],
+ ['javali','Javali','quadruped','pig',{body:'#6a4a34',belly:'#9a7a5a',accent:'#3a2618',eye:'#2a1a10'},'none',['tusks','tail-short','ears-pointy'],'medium','forest'],
+ ['rato','Rato','quadruped','rodent',{body:'#a8a0a0',belly:'#f2e8e8',accent:'#6a6060',eye:'#2a1a1a'},'none',['ears-round','whiskers','tail-long'],'tiny','urban'],
+ ['esquilo','Esquilo','quadruped','rodent',{body:'#c06a2a',belly:'#f6e2c8',accent:'#7a3a12',eye:'#2a1a1a'},'none',['ears-tufted','tail-bushy'],'tiny','forest'],
+ ['capivara','Capivara','quadruped','rodent',{body:'#9a6a40',belly:'#b8875a',accent:'#6a4628',eye:'#2a1a10'},'none',['tail-none','ears-round'],'large','wetland'],
+ ['coelho','Coelho','quadruped','rabbit',{body:'#e8dcd0',belly:'#fffaf4',accent:'#b89a8a',eye:'#c03a4a'},'none',['ears-long','tail-short'],'small','grassland'],
+ ['urso','Urso-pardo','quadruped','bear',{body:'#7a4e2c',belly:'#a8784e',accent:'#4a2e18',eye:'#2a1a10'},'none',['ears-round','claws'],'huge','forest'],
+ ['panda','Panda','quadruped','bear',{body:'#f6f4f0',belly:'#f6f4f0',accent:'#26232a',eye:'#2a2a2a'},'none',['ears-round','mask'],'large','forest'],
+ ['elefante','Elefante','quadruped','elephant',{body:'#9aa0a8',belly:'#b8bcc4',accent:'#6a7078',eye:'#3a2a20'},'none',['trunk','tusks','tail-tuft'],'huge','savanna'],
+ ['girafa','Girafa','quadruped','giraffe',{body:'#f2d29a',belly:'#fbefd8',accent:'#a8602a',eye:'#3a2010'},'patches',['long-neck','tail-tuft'],'huge','savanna'],
+ ['rino','Rinoceronte','quadruped','rhino',{body:'#a09a94',belly:'#bcb6b0',accent:'#6a6460',eye:'#2a2018'},'none',['horn-nose','tail-short'],'huge','savanna'],
+ ['hipo','Hipopótamo','quadruped','hippo',{body:'#9a8a9a',belly:'#e8b8c0',accent:'#6a5a6a',eye:'#2a1a20'},'none',['tail-short'],'huge','river'],
+ ['tamandua','Tamanduá','quadruped','anteater',{body:'#7a6a5a',belly:'#d8c8b0',accent:'#26201c',eye:'#2a2018'},'none',['tail-bushy','claws'],'large','grassland'],
+ ['preguica','Preguiça','quadruped','sloth',{body:'#a89070',belly:'#e0d0b0',accent:'#4a3a2a',eye:'#2a2018'},'none',['claws'],'medium','rainforest'],
+ ['tatu','Tatu','quadruped','armadillo',{body:'#c8a080',belly:'#e8c8a8',accent:'#a08068',eye:'#2a2018'},'none',['shell'],'small','grassland'],
+ ['ourico','Ouriço','quadruped','hedgehog',{body:'#d8b898',belly:'#f4e4cc',accent:'#6a5040',eye:'#1a1010'},'none',['quills'],'tiny','forest'],
+ ['lontra','Lontra','quadruped','mustelid',{body:'#7a5236',belly:'#d8b890',accent:'#4a301e',eye:'#1a1010'},'none',['whiskers','webbed-feet','tail-long'],'medium','river'],
+ ['guaxinim','Guaxinim','quadruped','raccoon',{body:'#8a8a90',belly:'#e0e0e4',accent:'#2a2a30',eye:'#1a1010'},'rings',['mask','tail-bushy'],'small','forest'],
+ ['camelo','Camelo','quadruped','camel',{body:'#d4a868',belly:'#ecd0a0',accent:'#8a6030',eye:'#3a2010'},'none',['hump','tail-tuft'],'huge','desert'],
+ ['lhama','Lhama','quadruped','camel',{body:'#f2ece0',belly:'#fff8ee',accent:'#a88a6a',eye:'#3a2010'},'none',['long-neck','fluffy','ears-long'],'large','mountain'],
+ ['gamba','Gambá','quadruped','marsupial',{body:'#b8b4b8',belly:'#f4f0f0',accent:'#3a3438',eye:'#1a1010'},'none',['tail-prehensile','ears-round'],'small','forest'],
+ ['coala','Coala','quadruped','marsupial',{body:'#9a9aa2',belly:'#e8e8ec',accent:'#5a5a62',eye:'#1a1010'},'none',['ears-round','fluffy','tail-none'],'small','forest'],
+ ['ornitorrinco','Ornitorrinco','quadruped','mustelid',{body:'#7a5236',belly:'#b8906a',accent:'#4a301e',eye:'#1a1010'},'none',['beak-flat','tail-flat','webbed-feet'],'small','river'],
+ ['bode','Bode','quadruped','bovine',{body:'#e8e0d4',belly:'#f6f0e8',accent:'#8a7a6a',eye:'#c9a227'},'none',['horns','beard','tail-short'],'medium','farm'],
+];
+const DEMO2 = [
+ ['macaco','Macaco-prego','primate','monkey',{body:'#8a6a4a',belly:'#e8d0b0',accent:'#3a2a1a',eye:'#3a2010'},'none',['tail-prehensile'],'small','rainforest'],
+ ['gorila','Gorila','primate','ape',{body:'#3a3438',belly:'#5a5258',accent:'#1e1a1e',eye:'#3a2010'},'none',['tail-none'],'huge','rainforest'],
+ ['lemure','Lêmure','primate','lemur',{body:'#a8a4a8',belly:'#f4f0ec',accent:'#2a2628',eye:'#f0a020'},'rings',['big-eyes'],'small','forest'],
+ ['mico','Mico-leão','primate','monkey',{body:'#f08a20',belly:'#f6b860',accent:'#c05a10',eye:'#3a2010'},'none',['mane','tail-long'],'tiny','rainforest'],
+ ['canguru','Canguru','hopper','kangaroo',{body:'#c08a5a',belly:'#ecd4b4',accent:'#7a4a2a',eye:'#2a1a10'},'none',['pouch','ears-long'],'large','grassland'],
+ ['morcego','Morcego','bat','bat',{body:'#6a5048',belly:'#a8887a',accent:'#3a2a28',eye:'#1a1010'},'none',['ears-pointy'],'tiny','cave'],
+ ['sabia','Sabiá','bird','songbird',{body:'#8a7a5a',belly:'#e8884a',accent:'#5a4a3a',eye:'#2a1a10'},'none',['beak-short'],'tiny','forest'],
+ ['aguia','Águia','bird','raptor',{body:'#6a4a2a',belly:'#f4f0e8',accent:'#3a2a18',eye:'#e0a020'},'none',['beak-hooked','claws'],'large','mountain'],
+ ['coruja','Coruja','bird','owl',{body:'#a88a6a',belly:'#f4e8d4',accent:'#6a4a2a',eye:'#f0b020'},'speckles',['big-eyes','ears-tufted'],'small','forest'],
+ ['arara','Arara','bird','parrot',{body:'#e8302a',belly:'#e8302a',accent:'#2a6ad0',eye:'#f4e04a'},'none',['beak-hooked','tail-long'],'medium','rainforest'],
+ ['pato','Pato','bird','waterfowl',{body:'#f6f4ee',belly:'#ffffff',accent:'#d8d0c0',eye:'#2a2a2a'},'none',['beak-flat','webbed-feet'],'small','wetland'],
+ ['cisne','Cisne','bird','waterfowl',{body:'#fbfaf6',belly:'#ffffff',accent:'#d8d4cc',eye:'#2a2a2a'},'none',['beak-flat','long-neck'],'medium','wetland'],
+ ['flamingo','Flamingo','bird','wader',{body:'#f49ab0',belly:'#f8b8c8',accent:'#e05a7a',eye:'#f0d040'},'none',['long-legs','long-neck'],'medium','wetland'],
+ ['garca','Garça','bird','wader',{body:'#f6f6f2',belly:'#ffffff',accent:'#c8c8c0',eye:'#f0d040'},'none',['beak-long'],'medium','wetland'],
+ ['pinguim','Pinguim','bird','penguin',{body:'#2a2c38',belly:'#fafaf6',accent:'#f0a020',eye:'#2a1a10'},'none',['beak-short'],'medium','arctic'],
+ ['avestruz','Avestruz','bird','ratite',{body:'#2a2628',belly:'#e8b4a0',accent:'#f4f0ec',eye:'#3a2010'},'none',['long-neck','long-legs'],'huge','savanna'],
+ ['galinha','Galinha','bird','gamebird',{body:'#f4f0e8',belly:'#ffffff',accent:'#d8c8a8',eye:'#e0802a'},'none',['crest','wattle'],'small','farm'],
+ ['pavao','Pavão','bird','gamebird',{body:'#2a5ac0',belly:'#3a7ad0',accent:'#2aa060',eye:'#2a1a10'},'none',['tail-fan','crest'],'large','forest'],
+ ['beija','Beija-flor','bird','hummingbird',{body:'#2aa070',belly:'#e8f4ec',accent:'#7a2ac0',eye:'#1a1010'},'gradient',['beak-long'],'tiny','rainforest'],
+ ['tucano','Tucano','bird','toucan',{body:'#1e1c22',belly:'#f6f0d0',accent:'#f08a20',eye:'#3a8ad0'},'none',['beak-big'],'medium','rainforest'],
+ ['gaivota','Gaivota','bird','seabird',{body:'#f6f6f4',belly:'#ffffff',accent:'#9aa4b0',eye:'#e0c040'},'none',['webbed-feet'],'medium','ocean'],
+ ['papagaio','Papagaio','bird','parrot',{body:'#3ab04a',belly:'#8ad06a',accent:'#2a6ad0',eye:'#f08a20'},'none',['beak-hooked'],'medium','rainforest'],
+ ['kiwi','Kiwi','bird','ratite',{body:'#8a6a4a',belly:'#a8886a',accent:'#5a4030',eye:'#1a1010'},'none',['beak-long'],'small','forest'],
+ ['papagaio-do-mar','Papagaio-do-mar','bird','seabird',{body:'#1e1e24',belly:'#fafaf6',accent:'#2a2a30',eye:'#2a1a10'},'none',['beak-big'],'small','ocean'],
+];
+const DEMO3 = [
+ ['baleia','Baleia-jubarte','marine_mammal','whale',{body:'#4a5a6e',belly:'#e8eef2',accent:'#2a3444',eye:'#2a1a10'},'none',['long-fins','hump'],'huge','ocean'],
+ ['orca','Orca','marine_mammal','whale',{body:'#1e2028',belly:'#f6f6f4',accent:'#101014',eye:'#2a1a10'},'none',['dorsal-fin'],'huge','ocean'],
+ ['narval','Narval','marine_mammal','whale',{body:'#8a96a2',belly:'#e8ecf0',accent:'#4a5664',eye:'#2a1a10'},'speckles',['tusks'],'large','arctic'],
+ ['golfinho','Golfinho','marine_mammal','dolphin',{body:'#7a8a9e',belly:'#eef2f6',accent:'#4a5a6e',eye:'#2a1a10'},'none',['dorsal-fin'],'large','ocean'],
+ ['foca','Foca','marine_mammal','seal',{body:'#9a9490',belly:'#d8d0c8',accent:'#5a5450',eye:'#1a1010'},'spots',['whiskers'],'large','arctic'],
+ ['morsa','Morsa','marine_mammal','walrus',{body:'#a8785a',belly:'#c8987a',accent:'#7a5038',eye:'#1a1010'},'none',['tusks','whiskers'],'huge','arctic'],
+ ['peixe-boi','Peixe-boi','marine_mammal','manatee',{body:'#8a8e94',belly:'#a8acb0',accent:'#6a6e74',eye:'#1a1010'},'none',['whiskers'],'huge','river'],
+ ['palhaco','Peixe-palhaço','fish','generic',{body:'#f07a1a',belly:'#f6a050',accent:'#ffffff',eye:'#1a1010'},'bands',[],'tiny','reef'],
+ ['atum','Atum','fish','streamlined',{body:'#2a4a7a',belly:'#e0e8ee',accent:'#6a8ab0',eye:'#1a1010'},'gradient',['dorsal-fin'],'large','ocean'],
+ ['tubarao','Tubarão','fish','shark',{body:'#7a8a9a',belly:'#f2f4f6',accent:'#4a5a6a',eye:'#1a1010'},'none',['dorsal-fin'],'huge','ocean'],
+ ['moreia','Moreia','fish','eel',{body:'#6a8a3a',belly:'#a8c070',accent:'#3a5020',eye:'#e0c020'},'speckles',[],'medium','reef'],
+ ['raia','Raia','fish','ray',{body:'#8a7a6a',belly:'#f4f0ec',accent:'#4a3a2a',eye:'#1a1010'},'spots',['stinger'],'large','ocean'],
+ ['baiacu','Baiacu','fish','puffer',{body:'#d8c070',belly:'#fff8e0',accent:'#6a5a2a',eye:'#1a1010'},'spots',[],'small','reef'],
+ ['cavalo-marinho','Cavalo-marinho','fish','seahorse',{body:'#f0b030',belly:'#f8d880',accent:'#c07010',eye:'#1a1010'},'none',[],'tiny','reef'],
+ ['diabo','Peixe-diabo','fish','angler',{body:'#4a3a4a',belly:'#6a5a6a',accent:'#2a1e2a',eye:'#e0e0f0'},'none',['glow','fangs'],'medium','deepsea'],
+ ['betta','Betta','fish','generic',{body:'#3a5ad0',belly:'#6a8ae0',accent:'#d03a6a',eye:'#1a1010'},'gradient',['long-fins'],'tiny','river'],
+ ['lagarto','Iguana','reptile','lizard',{body:'#6ab04a',belly:'#c8e0a0',accent:'#3a7a2a',eye:'#e0a020'},'bands',['spikes','crest'],'medium','rainforest'],
+ ['camaleao','Camaleão','reptile','chameleon',{body:'#5ac05a',belly:'#d8f0a0',accent:'#f0c030',eye:'#e08020'},'none',['tail-prehensile'],'small','rainforest'],
+ ['cobra','Cobra-coral','reptile','snake',{body:'#e8382a',belly:'#f0a090',accent:'#1e1a1e',eye:'#1a1010'},'bands',[],'medium','forest'],
+ ['jiboia','Jiboia','reptile','snake',{body:'#b8a070',belly:'#e8dcc0',accent:'#6a4a2a',eye:'#e0a020'},'patches',[],'large','rainforest'],
+ ['tartaruga','Tartaruga-marinha','reptile','turtle',{body:'#8ab070',belly:'#e8e0b0',accent:'#6a4a2a',eye:'#1a1010'},'none',['shell'],'large','ocean'],
+ ['jabuti','Jabuti','reptile','tortoise',{body:'#8a7a5a',belly:'#e0c890',accent:'#5a3a1a',eye:'#1a1010'},'none',['shell'],'medium','forest'],
+ ['jacare','Jacaré','reptile','crocodile',{body:'#5a7040',belly:'#d8d0a0',accent:'#3a4a28',eye:'#d0b020'},'none',['spikes'],'large','wetland'],
+ ['lagarto-gola','Lagarto-de-gola','reptile','lizard',{body:'#c09060',belly:'#e8d0b0',accent:'#e05a30',eye:'#1a1010'},'none',['frill'],'small','desert'],
+ ['sapo','Sapo-cururu','amphibian','toad',{body:'#9a7a4a',belly:'#e8d8b0',accent:'#5a4020',eye:'#d0a020'},'speckles',[],'small','wetland'],
+ ['ra','Perereca','amphibian','frog',{body:'#5ac04a',belly:'#e8f4c0',accent:'#2a8a2a',eye:'#e04020'},'none',[],'tiny','rainforest'],
+ ['dardo','Sapo-flecha','amphibian','frog',{body:'#2a7ae0',belly:'#4a9af0',accent:'#101418',eye:'#1a1010'},'spots',[],'tiny','rainforest'],
+ ['salamandra','Salamandra','amphibian','salamander',{body:'#1e1c22',belly:'#3a3840',accent:'#f5c818',eye:'#1a1010'},'spots',[],'small','forest'],
+ ['axolote','Axolote','amphibian','axolotl',{body:'#f8b8c8',belly:'#ffd8e0',accent:'#e05a8a',eye:'#1a1010'},'none',['gills'],'small','river'],
+];
+const DEMO4 = [
+ ['besouro','Besouro','insect','beetle',{body:'#3a6a3a',belly:'#5a8a5a',accent:'#2a3a2a',eye:'#1a1010'},'none',['horns'],'tiny','forest'],
+ ['joaninha','Joaninha','insect','ladybug',{body:'#e8302a',belly:'#f06050',accent:'#1a1418',eye:'#1a1010'},'spots',[],'tiny','grassland'],
+ ['borboleta','Borboleta-azul','insect','butterfly',{body:'#3a8af0',belly:'#2a2a30',accent:'#1a2a5a',eye:'#1a1010'},'none',[],'tiny','rainforest'],
+ ['monarca','Monarca','insect','butterfly',{body:'#f08a20',belly:'#2a2a30',accent:'#1e1a1e',eye:'#1a1010'},'stripes',[],'tiny','forest'],
+ ['mariposa','Mariposa','insect','moth',{body:'#c8b090',belly:'#f0e0c8',accent:'#6a5040',eye:'#1a1010'},'speckles',['fluffy'],'tiny','forest'],
+ ['abelha','Abelha','insect','bee',{body:'#f5c518',belly:'#f8d860',accent:'#2a2228',eye:'#1a1010'},'bands',['stinger'],'tiny','grassland'],
+ ['formiga','Formiga','insect','ant',{body:'#b8402a',belly:'#d06040',accent:'#6a2010',eye:'#1a1010'},'none',[],'tiny','forest'],
+ ['libelula','Libélula','insect','dragonfly',{body:'#2ab0c0',belly:'#8ae0e8',accent:'#1a5a8a',eye:'#1a1010'},'none',[],'tiny','wetland'],
+ ['louva','Louva-a-deus','insect','mantis',{body:'#7ac84a',belly:'#c8e890',accent:'#4a8a2a',eye:'#1a1010'},'none',[],'tiny','grassland'],
+ ['gafanhoto','Gafanhoto','insect','grasshopper',{body:'#8ab840',belly:'#c8e080',accent:'#5a7a2a',eye:'#1a1010'},'none',[],'tiny','grassland'],
+ ['aranha','Tarântula','arachnid','spider',{body:'#4a3a34',belly:'#8a6a5a',accent:'#e07a30',eye:'#1a1010'},'none',['fluffy'],'small','desert'],
+ ['escorpiao','Escorpião','arachnid','scorpion',{body:'#c8a060',belly:'#e0c890',accent:'#8a6030',eye:'#1a1010'},'none',['pincers','stinger'],'small','desert'],
+ ['caranguejo','Caranguejo','crustacean','crab',{body:'#e8502a',belly:'#f8a070',accent:'#a83010',eye:'#1a1010'},'none',['pincers'],'small','reef'],
+ ['lagosta','Lagosta','crustacean','lobster',{body:'#d83a2a',belly:'#f08a6a',accent:'#8a2010',eye:'#1a1010'},'none',['pincers','antennae'],'medium','ocean'],
+ ['camarao','Camarão','crustacean','shrimp',{body:'#f8a090',belly:'#ffd0c8',accent:'#e06a5a',eye:'#1a1010'},'none',['antennae'],'tiny','ocean'],
+ ['caracol','Caracol','mollusk','snail',{body:'#d8a060',belly:'#e8d8c0',accent:'#8a5a2a',eye:'#1a1010'},'none',['shell'],'tiny','forest'],
+ ['polvo','Polvo','mollusk','octopus',{body:'#e8706a',belly:'#f8c0b0',accent:'#b84a4a',eye:'#1a1010'},'speckles',[],'medium','reef'],
+ ['lula','Lula','mollusk','squid',{body:'#f0b0c0',belly:'#f8d8e0',accent:'#c06080',eye:'#1a1010'},'spots',[],'medium','ocean'],
+ ['ostra','Vieira','mollusk','bivalve',{body:'#f0c8a0',belly:'#f8e8e0',accent:'#c08060',eye:'#1a1010'},'none',['shell'],'small','reef'],
+ ['agua-viva','Água-viva','cnidarian','jellyfish',{body:'#c8a0f0',belly:'#e8d8ff',accent:'#8a5ad0',eye:'#1a1010'},'none',['glow','tentacles-long'],'small','ocean'],
+ ['anemona','Anêmona','cnidarian','anemone',{body:'#f08ab0',belly:'#f8c8d8',accent:'#a03a7a',eye:'#1a1010'},'none',[],'small','reef'],
+ ['estrela','Estrela-do-mar','echinoderm','starfish',{body:'#f08a3a',belly:'#f8c080',accent:'#c05a20',eye:'#1a1010'},'none',[],'small','reef'],
+ ['ourico-mar','Ouriço-do-mar','echinoderm','urchin',{body:'#6a3a8a',belly:'#8a5aaa',accent:'#3a1a5a',eye:'#1a1010'},'none',[],'small','reef'],
+ ['minhoca','Minhoca','worm','earthworm',{body:'#e8908a',belly:'#f8c0b8',accent:'#c06a6a',eye:'#1a1010'},'none',[],'tiny','forest'],
+];
+const ALL = [...DEMO, ...DEMO2, ...DEMO3, ...DEMO4];
+const DIET = { quadruped: 'herbivore', primate: 'frugivore', hopper: 'herbivore', bat: 'insectivore', bird: 'granivore', marine_mammal: 'piscivore', fish: 'filter', reptile: 'carnivore', amphibian: 'insectivore', insect: 'nectarivore', arachnid: 'insectivore', crustacean: 'omnivore', mollusk: 'herbivore', cnidarian: 'filter', echinoderm: 'carnivore', worm: 'herbivore' };
+const CARN = new Set(['leao', 'tigre', 'onca', 'gato', 'lobo', 'raposa', 'aguia', 'coruja', 'tubarao', 'orca', 'polvo', 'diabo']);
+function mk(a) {
+  const [id, name, plan, variant, colors, pattern, features, size, habitat] = a;
+  return { id, name, sci: '', cls: '', plan, variant, colors, pattern, features, size, habitat, diet: CARN.has(id) ? 'carnivore' : DIET[plan] || 'omnivore', nocturnal: false };
+}
+const SPECIES = ALL.map(mk);
+// make sure every plan x variant appears (generic colors for any variant missing in the demo list)
+const PALETTE = ['#c98a4a', '#7aa0d0', '#8ac060', '#e07a8a', '#b08ad0', '#e0b040'];
+let gi = 0;
+for (const [plan, def] of Object.entries(PLANS)) {
+  for (const variant of def.variants) {
+    if (!SPECIES.some((s) => s.plan === plan && s.variant === variant)) {
+      const body = PALETTE[gi++ % PALETTE.length];
+      SPECIES.push(mk([`gen-${plan}-${variant}`, `${plan}/${variant}`, plan, variant, { body, belly: '#f6efe4', accent: '#4a3a3a', eye: '#2a1a10' }, 'none', [], 'medium', 'forest']));
+    }
+  }
+}
+const byId = (id) => SPECIES.find((s) => s.id === id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const card = (sp, opt, label, sub = '') => `<div class="card">${petSVG(sp, opt)}<b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
+
+// ------------------------------------------------------------------ variants grid (plan order)
+const order = Object.keys(PLANS);
+const sorted = [...SPECIES].sort((a, b) => order.indexOf(a.plan) - order.indexOf(b.plan) || PLANS[a.plan].variants.indexOf(a.variant) - PLANS[b.plan].variants.indexOf(b.variant));
+document.getElementById('variants').innerHTML = sorted.map((s) => card(s, { stage: 'adult', mood: 'happy', size: 150 }, s.name, `${s.plan} · ${s.variant}`)).join('');
+
+// ------------------------------------------------------------------ stages
+const STAGE_SP = ['leao', 'arara', 'palhaco', 'ra', 'borboleta', 'polvo', 'tartaruga', 'elefante'];
+document.getElementById('stages').innerHTML = STAGE_SP.map((id) => {
+  const sp = byId(id);
+  return `<div class="row" style="margin-bottom:10px"><div class="label">${esc(sp.name)}</div>${STAGES.map((st) => card(sp, { stage: st, mood: st === 'egg' ? 'egg' : 'happy', size: 128 }, st)).join('')}</div>`;
+}).join('');
+
+// ------------------------------------------------------------------ moods
+const MOODS = ['happy', 'content', 'hungry', 'thirsty', 'bored', 'sad', 'tired', 'dirty', 'sick', 'critical', 'sleeping', 'dead', 'graduated'];
+const MOOD_SP = ['cachorro', 'palhaco', 'sabia', 'jacare', 'abelha', 'coala'];
+document.getElementById('moods').innerHTML = MOOD_SP.map((id) => {
+  const sp = byId(id);
+  return `<div class="row" style="margin-bottom:10px"><div class="label">${esc(sp.name)}</div>${MOODS.map((m) => card(sp, { stage: 'adult', mood: m, size: 128 }, m)).join('')}</div>`;
+}).join('');
+
+// ------------------------------------------------------------------ scenes
+const SCENE_SP = { savanna: 'leao', rainforest: 'tucano', forest: 'raposa', desert: 'camelo', arctic: 'pinguim', ocean: 'golfinho', reef: 'palhaco', deepsea: 'diabo', river: 'axolote', wetland: 'capivara', mountain: 'lhama', grassland: 'coelho', farm: 'vaca', cave: 'morcego', urban: 'gato' };
+const scenesEl = document.getElementById('scenes');
+const sceneStages = [];
+for (const hb of HABITATS) {
+  for (const night of [false, true]) {
+    const div = document.createElement('div');
+    div.className = 'scene';
+    div.innerHTML = `<div class="box"></div><b>${hb} · ${night ? 'noite' : 'dia'}</b>`;
+    scenesEl.appendChild(div);
+    const sp = byId(SCENE_SP[hb]) || SPECIES[0];
+    sceneStages.push(createStage(div.firstChild, { species: sp, stage: 'adult', habitat: hb, night, poops: night ? 0 : 1, mood: night ? 'sleeping' : 'happy' }));
+  }
+}
+
+// ------------------------------------------------------------------ live stage
+const $ = (id) => document.getElementById(id);
+const opt = (v, l = v) => `<option value="${esc(v)}">${esc(l)}</option>`;
+$('cSpecies').innerHTML = sorted.map((s) => opt(s.id, `${s.name} (${s.plan}/${s.variant})`)).join('');
+$('cStage').innerHTML = STAGES.map((s) => opt(s)).join('');
+$('cMood').innerHTML = ['egg', ...MOODS].map((s) => opt(s)).join('');
+$('cHabitat').innerHTML = HABITATS.map((s) => opt(s)).join('');
+$('cFood').innerHTML += FOODS.map((s) => opt(s)).join('');
+const startSp = byId('leao');
+$('cSpecies').value = startSp.id; $('cStage').value = 'adult'; $('cMood').value = 'happy'; $('cHabitat').value = startSp.habitat;
+const live = createStage($('liveBox'), { species: startSp, stage: 'adult', habitat: startSp.habitat, night: false, poops: 1, mood: 'happy' });
+let taps = 0;
+live.onTap(() => { taps += 1; $('log').textContent = `toque no bicho (${taps})`; live.playAction('pet'); });
+$('cSpecies').onchange = () => { const sp = byId($('cSpecies').value); live.setSpecies(sp); live.setHabitat(sp.habitat); $('cHabitat').value = sp.habitat; };
+$('cStage').onchange = () => live.setStage($('cStage').value);
+$('cMood').onchange = () => live.setMood($('cMood').value);
+$('cHabitat').onchange = () => live.setHabitat($('cHabitat').value);
+$('cNight').onchange = () => live.setNight($('cNight').checked);
+$('cPoops').oninput = () => live.setPoops(+$('cPoops').value);
+const ACTIONS = ['feed', 'snack', 'water', 'medicate', 'play', 'clean', 'sleep', 'wake', 'pet', 'refuse', 'hatch', 'grow', 'celebrate'];
+$('cActions').innerHTML = ACTIONS.map((a) => `<button data-act="${a}">${a}</button>`).join('');
+$('cActions').onclick = async (e) => {
+  const a = e.target.closest('button')?.dataset.act;
+  if (!a) return;
+  const food = $('cFood').value || undefined;
+  const t = performance.now();
+  $('log').textContent = `${a}…`;
+  await live.playAction(a, food ? { food } : {});
+  $('log').textContent = `${a} ok (${Math.round(performance.now() - t)} ms)`;
+};
+
+// ------------------------------------------------------------------ optional: real catalog
+async function loadReal() {
+  try {
+    const mod = await import('./js/data/species.js');
+    const list = (mod.SPECIES || []).slice(0, 600);
+    if (!list.length) return 0;
+    $('realTitle').hidden = false;
+    $('real').innerHTML = list.map((s) => card(s, { stage: 'adult', mood: 'happy', size: 150 }, s.name || s.id, `${s.plan} · ${s.variant}`)).join('');
+    return list.length;
+  } catch {
+    return 0;
+  }
+}
+const real = loadReal();
+window.__gallery = { live, sceneStages, species: SPECIES, ACTIONS, byId, real, ready: real.then(() => true) };
+</script>
+</body>
+</html>

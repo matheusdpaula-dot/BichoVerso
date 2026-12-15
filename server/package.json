@@ -1,0 +1,18 @@
+{
+  "name": "bichoverso-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BichoVerso: serve o app (public/), recebe o estado do bicho e envia notificações Web Push agendadas.",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node ../tests/server.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "web-push": "^3.6.7"
+  }
+}

@@ -1,0 +1,22 @@
+# Render.com Blueprint — https://render.com/docs/blueprint-spec
+# Render → New → Blueprint → pick this repository. Root directory = repository root (rootDir omitted).
+services:
+  - type: web
+    name: bichoverso
+    runtime: node
+    plan: free
+    buildCommand: cd server && npm ci --omit=dev
+    startCommand: node server/index.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Leave the VAPID values empty on the first deploy: the server generates a pair and prints it in the Logs.
+      # Then paste them here (Environment tab) so they survive restarts — the free plan's disk is temporary.
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
