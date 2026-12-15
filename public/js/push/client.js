@@ -27,6 +27,8 @@ const MSG = {
     'Nesta janela incorporada o navegador não permite notificações. Abra o BichoVerso direto no navegador, pelo endereço do servidor.',
   artifact:
     'Esta é a versão de teste aberta dentro do Claude: o relógio do bicho continua correndo com o jogo fechado, mas avisos no celular só funcionam na versão instalada pelo seu servidor (veja docs/DEPLOY.md).',
+  file:
+    'Esta é a versão em arquivo do BichoVerso: o relógio do bicho continua correndo com o jogo fechado, mas avisos no celular só funcionam na versão publicada na internet.',
   noSw: 'Este navegador não permite service workers (talvez esteja em modo anônimo), então não dá para avisar com o app fechado.',
   noPush:
     'Este navegador não recebe notificações push. Tente o Chrome, Edge, Firefox ou Safari atualizados (no iPhone, pelo ícone na Tela de Início).',
@@ -228,7 +230,7 @@ let regPromise = null;
 export async function registerServiceWorker() {
   try {
     if (!swAvailable() || (typeof window !== 'undefined' && window.isSecureContext === false)) return null;
-    if (typeof window !== 'undefined' && window.__BICHOVERSO_ARTIFACT__ === true) return null; // Claude artifact build: no SW
+    if (typeof window !== 'undefined' && (window.__BICHOVERSO_ARTIFACT__ === true || window.__BICHOVERSO_FILE__ === true)) return null; // artifact / single-file builds: no SW
     if (!regPromise) {
       const root = appRoot();
       if (!root) return null;
@@ -335,12 +337,13 @@ export function pushSupport() {
     out.permission = notificationPermission();
 
     try {
-      out.artifact = typeof window !== 'undefined' && window.__BICHOVERSO_ARTIFACT__ === true;
+      out.file = typeof window !== 'undefined' && window.__BICHOVERSO_FILE__ === true;
+      out.artifact = out.file || (typeof window !== 'undefined' && window.__BICHOVERSO_ARTIFACT__ === true);
     } catch (e) {
       out.artifact = false;
     }
 
-    if (out.artifact) out.reason = MSG.artifact;
+    if (out.artifact) out.reason = out.file ? MSG.file : MSG.artifact;
     else if (!out.secure) out.reason = MSG.insecure;
     else if (out.ios && !out.standalone) out.reason = MSG.ios;
     else if (out.embedded && (!out.sw || !out.notification)) out.reason = MSG.embedded;
@@ -416,7 +419,7 @@ async function remember(deviceId, base, vapidKey, sub) {
 export async function enableNotifications({ serverUrl = '', deviceId } = {}) {
   try {
     const support = pushSupport();
-    if (support.artifact) return { ok: false, mode: 'none', message: MSG.artifact };
+    if (support.artifact) return { ok: false, mode: 'none', message: support.file ? MSG.file : MSG.artifact };
     if (!support.secure) return { ok: false, mode: 'none', message: MSG.insecure };
     if (support.ios && !support.standalone) return { ok: false, mode: 'none', message: MSG.ios };
     if (support.embedded && !support.sw) return { ok: false, mode: 'none', message: MSG.embedded };

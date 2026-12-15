@@ -34,6 +34,13 @@ Passo a passo detalhado e solução de problemas: [docs/DEPLOY.md](docs/DEPLOY.m
 Pronto para uso público: limite de pedidos por conexão, proteção contra dados malformados, cabeçalhos de segurança,
 limpeza automática de aparelhos que pararam de jogar (45 dias) e uma página "Sobre e privacidade" no jogo.
 
+## Arquivo único para mandar pelo WhatsApp
+
+`node tools/build-file.mjs` (depois de `cd tools && npm install`) gera `dist/BichoVerso.html`: o jogo inteiro num
+arquivo só, que abre sem internet e sem servidor. O bicho fica salvo no navegador de quem abriu. Funciona no Android
+(abrir com o Chrome) e no computador; a pré-visualização do WhatsApp no iPhone não roda jogos. Essa versão não manda
+avisos no celular (eles precisam do servidor).
+
 ## Testar no seu computador
 
 `cd server && npm install && npm start`, depois abra http://localhost:8080 no Chrome (as notificações funcionam no
