@@ -23,9 +23,10 @@ e não pedem cartão.
 
 - **Link do jogo:** **https://matheusdpaula-dot.github.io/BichoVerso/** (Settings → Pages → Deploy from a branch →
   main / root). O `index.html` da raiz leva para o app completo, que fica em `public/`.
-- **Servidor de avisos:** Cloudflare → **Workers & Pages → Create → Import a repository** → este repositório →
-  **Deploy**. O `wrangler.jsonc` já configura tudo e as chaves das notificações são criadas pelo próprio servidor.
-  Depois, o endereço do Worker vai na linha `<meta name="bichoverso-server" content="...">` de `public/index.html`.
+- **Servidor de avisos:** **https://bichoverso.matheusdpaula-e5f.workers.dev** (Cloudflare → **Workers & Pages →
+  Create → Import a repository** → este repositório → **Deploy**). O `wrangler.jsonc` já configura tudo, as chaves
+  das notificações são criadas pelo próprio servidor e cada envio para o GitHub publica a versão nova sozinho. O
+  endereço do servidor fica na linha `<meta name="bichoverso-server" content="...">` de `public/index.html`.
 
 Cada pessoa joga com o próprio bicho, salvo no próprio celular, sem conta e sem login. No iPhone: Safari →
 Compartilhar → Adicionar à Tela de Início, e o jogo pergunta se a pessoa quer receber avisos.
