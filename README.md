@@ -21,9 +21,9 @@ dar remédio, brincar**, e também limpar, pôr para dormir e fazer carinho.
    `server/data` não vão junto.
 2. **Publique no Render** (grátis): render.com → **New + → Blueprint** → escolha o repositório → **Apply**.
    O arquivo `render.yaml` já configura tudo: as chaves de notificação são geradas sozinhas e o servidor se mantém
-   acordado. Se o repositório for público, dá até para usar um botão de um clique — troque `SEU-USUARIO` abaixo:
+   acordado. Se o repositório for público, dá até para usar o link de um clique:
 
-   `https://render.com/deploy?repo=https://github.com/SEU-USUARIO/bichoverso`
+   [Publicar no Render](https://render.com/deploy?repo=https://github.com/matheusdpaula-dot/BichoVerso)
 
 3. **Mande o link** `https://bichoverso-XXXX.onrender.com` para quem quiser jogar. Cada pessoa joga com o próprio
    bicho, salvo no próprio celular, sem conta e sem login. No iPhone: Safari → Compartilhar → Adicionar à Tela de
@@ -38,7 +38,7 @@ limpeza automática de aparelhos que pararam de jogar (45 dias) e uma página "S
 
 O `index.html` da raiz deste repositório é o jogo inteiro num arquivo só (gerado por `node tools/build-file.mjs`).
 Ative **Settings → Pages → Deploy from a branch → main / (root)** e o jogo fica em
-`https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`, um link que abre em qualquer celular, iPhone incluso.
+**https://matheusdpaula-dot.github.io/BichoVerso/**, um link que abre em qualquer celular, iPhone incluso.
 Essa versão não manda avisos no celular; para isso, publique também no Render (seção acima).
 
 ## Arquivo único para mandar pelo WhatsApp
