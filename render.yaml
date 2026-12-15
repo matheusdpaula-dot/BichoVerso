@@ -1,5 +1,5 @@
 # Render.com Blueprint — https://render.com/docs/blueprint-spec
-# Render → New → Blueprint → pick this repository. Root directory = repository root (rootDir omitted).
+# Render → New → Blueprint → pick this repository (or use the "Deploy to Render" button in README.md).
 services:
   - type: web
     name: bichoverso
@@ -12,11 +12,14 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      # Leave the VAPID values empty on the first deploy: the server generates a pair and prints it in the Logs.
-      # Then paste them here (Environment tab) so they survive restarts — the free plan's disk is temporary.
-      - key: VAPID_PUBLIC_KEY
-        sync: false
-      - key: VAPID_PRIVATE_KEY
-        sync: false
+      # Random secret generated once by Render and kept across deploys: the server derives its notification
+      # (VAPID) keys from it, so nothing has to be copied by hand.
+      - key: VAPID_SEED
+        generateValue: true
+      # Optional contact for the push services, e.g. mailto:you@example.com (asked on the first deploy).
       - key: VAPID_SUBJECT
         sync: false
+      # Ping our own public address every 10 minutes so the free instance doesn't fall asleep
+      # (asleep = no notifications). Render provides RENDER_EXTERNAL_URL automatically.
+      - key: KEEP_AWAKE
+        value: "1"

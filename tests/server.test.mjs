@@ -107,7 +107,7 @@ function rawRequest(port, method, reqPath, { body, headers = {} } = {}) {
   });
 }
 
-async function startApp({ dataDir = tmpDir('data'), publicDir, simModule = MOCK_SIM, clock, push = fakePush(), env = {} } = {}) {
+async function startApp({ dataDir = tmpDir('data'), publicDir, simModule = MOCK_SIM, clock, push = fakePush(), env = {}, rateLimit = false } = {}) {
   const c = clock || { t: T0 };
   const app = await createApp({
     dataDir,
@@ -119,6 +119,7 @@ async function startApp({ dataDir = tmpDir('data'), publicDir, simModule = MOCK_
     storeDebounceMs: 10,
     logger,
     env,
+    ...(rateLimit ? {} : { rateLimit: false }),
   });
   const addr = await app.listen(0, '127.0.0.1');
   const port = addr.port;
@@ -788,6 +789,79 @@ if (fs.existsSync(REAL_SIM)) {
 } else {
   console.log('  - real sim test skipped (public/js/core/sim.js not found)');
 }
+
+// ------------------------------------------------------------------ public deployment hardening
+await test('public: VAPID keys derived from VAPID_SEED are stable across restarts and valid for web-push', async () => {
+  const seed = 'semente-de-teste-1234567890abcdef';
+  const a = await startApp({ env: { VAPID_SEED: seed } });
+  const b = await startApp({ env: { VAPID_SEED: seed } });
+  assert.equal(a.app.vapid.source, 'seed');
+  assert.equal(a.app.vapid.publicKey, b.app.vapid.publicKey);
+  assert.ok(!fs.existsSync(path.join(a.dataDir, 'vapid.json')), 'nothing written to disk');
+  const pk = await s_get(a.port, '/api/vapid-public-key');
+  assert.equal(pk.json.publicKey, a.app.vapid.publicKey);
+  try {
+    const wp = (await import(pathToFileURL(path.join(ROOT, 'server', 'node_modules', 'web-push', 'src', 'index.js')).href)).default;
+    const details = wp.generateRequestDetails(makeSub(), 'oi', {
+      vapidDetails: { subject: 'mailto:a@example.org', publicKey: a.app.vapid.publicKey, privateKey: a.app.vapid.privateKey },
+    });
+    assert.match(String(details.headers.Authorization), /^vapid t=/);
+  } catch (err) {
+    if (err.code !== 'ERR_MODULE_NOT_FOUND') throw err;
+  }
+  await a.app.close();
+  await b.app.close();
+});
+
+async function s_get(port, p, headers = {}) {
+  return rawRequest(port, 'GET', p, { headers });
+}
+
+await test('public: /api is rate limited per client IP (right-most X-Forwarded-For)', async () => {
+  const s = await startApp({ env: { RATE_LIMIT_PER_MIN: '5' }, rateLimit: true });
+  const h1 = { 'X-Forwarded-For': '9.9.9.9, 1.1.1.1' };
+  for (let i = 0; i < 5; i++) assert.equal((await s_get(s.port, '/api/health', h1)).status, 200);
+  const blocked = await s_get(s.port, '/api/health', h1);
+  assert.equal(blocked.status, 429);
+  assert.ok(Number(blocked.headers['retry-after']) >= 1);
+  assert.equal((await s_get(s.port, '/api/health', { 'X-Forwarded-For': '9.9.9.9, 2.2.2.2' })).status, 200, 'other IP has its own bucket');
+  assert.equal((await s_get(s.port, '/index.html', h1)).status, 200, 'static files are not limited');
+  s.clock.t += 60e3; // a minute later the bucket refilled
+  assert.equal((await s_get(s.port, '/api/health', h1)).status, 200);
+  await s.app.close();
+});
+
+await test('public: security headers, CSP on the game, absolute og:image/og:url from PUBLIC_URL', async () => {
+  const s = await startApp({ env: { PUBLIC_URL: 'https://bicho.example.org/' } });
+  const r = await s_get(s.port, '/', { 'X-Forwarded-Proto': 'https' });
+  assert.equal(r.status, 200);
+  assert.match(String(r.headers['content-security-policy']), /script-src 'self'/);
+  assert.equal(r.headers['x-frame-options'], 'SAMEORIGIN');
+  assert.equal(r.headers['x-content-type-options'], 'nosniff');
+  assert.ok(r.headers['strict-transport-security']);
+  const html = r.text;
+  const og = html.match(/<meta\s+property="og:image"\s+content="([^"]*)"/);
+  if (og) assert.ok(og[1].startsWith('https://bicho.example.org/'), og[1]);
+  const gz = await s_get(s.port, '/', { 'Accept-Encoding': 'gzip' });
+  assert.equal(zlib.gunzipSync(gz.buf).toString('utf8'), html, 'gzip variant has the same transformed html');
+  const gal = await s_get(s.port, '/render-gallery.html');
+  if (gal.status === 200) assert.equal(gal.headers['content-security-policy'], undefined, 'dev gallery exempt');
+  const api = await s_get(s.port, '/api/health');
+  assert.equal(api.headers['x-content-type-options'], 'nosniff');
+  await s.app.close();
+});
+
+await test('public: devices that stop playing for 45 days are pruned', async () => {
+  const s = await startApp();
+  await s.api('POST', '/api/subscribe', { deviceId: 'd_old001', subscription: makeSub() });
+  s.clock.t += 10 * 24 * HOUR;
+  await s.api('POST', '/api/subscribe', { deviceId: 'd_new001', subscription: makeSub() });
+  s.clock.t += 40 * 24 * HOUR;
+  assert.equal(s.app.pruneDevices(), 1);
+  assert.equal(s.app.store.get('d_old001'), null);
+  assert.ok(s.app.store.get('d_new001'));
+  await s.app.close();
+});
 
 // ------------------------------------------------------------------ done
 fs.rmSync(tmpRoot, { recursive: true, force: true });

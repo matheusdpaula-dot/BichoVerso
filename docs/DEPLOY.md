@@ -7,6 +7,9 @@ fica com fome, com sede, doente, dorme, cresce… alguém precisa mandar o aviso
 BichoVerso. Ele também entrega os arquivos do jogo. E as notificações só funcionam em endereços **https://**
 (seguros); o Render, que usamos abaixo, dá isso de graça.
 
+**Resumo:** colocar a pasta no GitHub → clicar em publicar no Render → mandar o link para quem quiser jogar.
+Cada pessoa joga com o próprio bicho, salvo no próprio celular; não precisa de conta nem de login.
+
 O que você vai precisar:
 
 - um computador (Windows, Mac ou Linux);
@@ -31,8 +34,8 @@ O que você vai precisar:
    ```
 
 4. Vai aparecer a mensagem `servidor no ar em http://localhost:8080`. Na primeira vez aparece também um bloco com
-   **VAPID_PUBLIC_KEY** e **VAPID_PRIVATE_KEY** — são as "chaves" das notificações. No computador elas ficam salvas
-   sozinhas na pasta `server/data/`, não precisa fazer nada.
+   as "chaves" das notificações. No computador elas ficam salvas sozinhas na pasta `server/data/`, não precisa fazer
+   nada (no Render também não: lá elas são geradas a partir do `VAPID_SEED`).
 5. Abra o **Google Chrome** e entre em <http://localhost:8080>. O endereço `localhost` conta como "seguro", então as
    notificações funcionam no Chrome do computador.
 6. No jogo, vá em **Ajustes do jogo** → **ativar notificações** → clique em **Permitir** → **Enviar teste**. Deve
@@ -76,33 +79,22 @@ O GitHub guarda os arquivos do projeto na internet; o Render vai buscá-los lá.
 1. Entre em <https://render.com> e clique em **Get Started** → entre **com sua conta do GitHub**.
 2. Clique em **New +** → **Blueprint**.
 3. Escolha o repositório `bichoverso` (se não aparecer, clique em **Configure account** e libere o acesso a ele).
-4. O Render lê o arquivo `render.yaml` e mostra o serviço **bichoverso** no plano **Free**. Ele pede três valores:
-   - `VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY`: **deixe em branco** desta primeira vez;
+4. O Render lê o arquivo `render.yaml` e mostra o serviço **bichoverso** no plano **Free**. Ele pede um valor:
    - `VAPID_SUBJECT`: escreva `mailto:` seguido do seu e-mail, por exemplo `mailto:maria@gmail.com`
-     (pode deixar em branco, mas a Apple às vezes recusa avisos sem um contato válido).
+     (é só um contato para os serviços de notificação da Apple e do Google; ninguém mais vê).
 5. Clique em **Apply** e espere a instalação (2 a 5 minutos). Quando ficar verde (**Live**), o jogo já está no ar em
-   `https://bichoverso-XXXX.onrender.com` (o endereço aparece no topo da página do serviço).
-6. **Guarde as chaves (muito importante):**
-   1. Abra a aba **Logs** do serviço e procure o bloco **"Chaves VAPID NOVAS geradas"**. Ele tem duas linhas assim:
+   `https://bichoverso-XXXX.onrender.com` — o endereço aparece no topo da página do serviço. **É esse o link que
+   você manda para as outras pessoas.**
+6. Confira: abra `https://SEU-ENDERECO.onrender.com/api/health`. Deve aparecer algo como
+   `{"ok":true, ... "vapid":"seed"}`.
 
-      ```
-      VAPID_PUBLIC_KEY=BHfUQ...
-      VAPID_PRIVATE_KEY=BX00y...
-      ```
+Você não precisa copiar chave nenhuma: o Render cria sozinho um segredo (`VAPID_SEED`) na primeira publicação e o
+servidor gera as chaves de notificação a partir dele, sempre as mesmas. **Não apague nem mude o `VAPID_SEED`** na aba
+Environment — se ele mudar, todo mundo precisa desativar e ativar os avisos de novo.
 
-   2. Vá na aba **Environment**, clique em **Edit** e cole em `VAPID_PUBLIC_KEY` o texto que vem **depois** do `=`
-      da primeira linha, e em `VAPID_PRIVATE_KEY` o texto depois do `=` da segunda linha.
-   3. Clique em **Save changes**. O serviço reinicia sozinho.
-   4. Confira: abra `https://SEU-ENDERECO.onrender.com/api/health`. Deve aparecer algo como
-      `{"ok":true, ... "vapid":"env"}`. O `"env"` mostra que as chaves estão guardadas certinho.
-
-   Por que isso? No plano grátis o "disco" do Render é apagado a cada reinício. Sem as chaves nas variáveis de
-   ambiente, o servidor criaria chaves novas e as notificações dos celulares parariam de funcionar.
-   **Nunca mostre a `VAPID_PRIVATE_KEY` para ninguém.**
-
-> O servidor também guarda o estado dos bichos num arquivo que some quando o Render reinicia. Não tem problema:
-> **toda vez que o jogo é aberto** ele reenvia tudo e o servidor se recupera sozinho. Só os avisos previstos entre o
-> reinício e a próxima vez que você abrir o jogo podem se perder.
+> O servidor guarda o estado dos bichos num arquivo que some quando o Render reinicia. Não tem problema:
+> **toda vez que alguém abre o jogo** ele reenvia tudo e o servidor se recupera sozinho. Só os avisos previstos entre
+> o reinício e a próxima vez que a pessoa abrir o jogo podem se perder.
 
 **Atualizar o jogo depois:** troque os arquivos no GitHub (GitHub Desktop: **Commit** + **Push origin**). O Render
 publica a nova versão sozinho em poucos minutos. Os celulares pegam a versão nova ao abrir o app (às vezes só na
@@ -110,17 +102,25 @@ segunda abertura).
 
 ---
 
-## 4. Manter o servidor acordado
+## 4. Manter o servidor acordado (já vem ligado)
 
-No plano grátis, o Render **"dorme" depois de ~15 minutos sem visitas**. Dormindo, ele não manda notificações.
-A solução grátis é um "despertador" que visita o servidor a cada 10 minutos:
+No plano grátis, o Render **"dorme" depois de ~15 minutos sem visitas**, e dormindo ele não manda notificações.
+O servidor do BichoVerso já se resolve sozinho: com `KEEP_AWAKE=1` (que vem no `render.yaml`) ele visita o próprio
+endereço a cada 10 minutos. Nos **Logs** aparece `[keep-awake] mantendo o servidor acordado`.
+
+O plano grátis dá 750 horas por mês, o suficiente para um serviço ligado o mês inteiro. Se um dia o Render mudar essa
+regra e o servidor voltar a dormir, use um "despertador" externo grátis como reserva:
 
 - **cron-job.org:** crie uma conta em <https://cron-job.org> → **Create cronjob** → em **URL** coloque
-  `https://SEU-ENDERECO.onrender.com/api/health` → escolha **a cada 10 minutos** (Every 10 minutes) → **Create**.
-- **ou UptimeRobot:** crie uma conta em <https://uptimerobot.com> → **Add New Monitor** → tipo **HTTP(s)** → mesma
-  URL → intervalo de 5 ou 10 minutos → **Create Monitor**.
+  `https://SEU-ENDERECO.onrender.com/api/health` → **a cada 10 minutos** → **Create**.
+- **ou UptimeRobot:** <https://uptimerobot.com> → **Add New Monitor** → **HTTP(s)** → mesma URL → 5 ou 10 minutos.
 
-O plano grátis do Render dá 750 horas por mês, o suficiente para um serviço ligado o mês inteiro.
+### Quantas pessoas aguenta?
+
+O plano grátis aguenta tranquilamente algumas centenas de jogadores: cada bicho fica salvo no próprio celular de
+cada pessoa, e o servidor só calcula e manda os avisos. Ele já vem protegido para uso público: limita pedidos
+repetidos demais, recusa dados malformados e apaga sozinho os aparelhos que pararam de jogar há 45 dias. Se o jogo
+crescer muito, passe o serviço para um plano pago do Render (Starter) na aba **Settings → Instance Type**.
 
 **Quer algo sempre ligado e mais confiável?** Opções (algumas pagas):
 
@@ -142,11 +142,13 @@ O plano grátis do Render dá 750 horas por mês, o suficiente para um serviço 
 
 ### iPhone / iPad (precisa do iOS 16.4 ou mais novo)
 
-1. Abra o endereço `https://SEU-ENDERECO.onrender.com` no **Safari** (tem que ser o Safari).
+1. Abra o endereço `https://SEU-ENDERECO.onrender.com` no **Safari** (tem que ser o Safari). Dica: copie o link e
+   cole na barra de endereço do Safari — tocar no link dentro de outros apps às vezes abre outro navegador.
 2. Toque em **Compartilhar** (o quadrado com a setinha para cima) → **Adicionar à Tela de Início** → **Adicionar**.
 3. Feche o Safari e **abra o BichoVerso pelo ícone** na Tela de Início. (No Safari comum o iPhone não deixa
    receber notificações de sites.)
-4. No jogo: **Ajustes do jogo** → **ativar notificações** → toque em **Permitir**.
+4. O jogo pergunta **"Quer receber avisos?"** logo depois que o ovo choca → **Ativar avisos** → **Permitir**.
+   (Ou depois, em **Ajustes** → **Notificações no celular**.)
 5. Toque em **Enviar teste**. Deve chegar **"🔔 Teste do BichoVerso"**.
 
 ### Android
@@ -185,10 +187,10 @@ Só preencha (com `https://SEU-ENDERECO.onrender.com`) se os arquivos do jogo es
   bateria pode atrasar os avisos.
 - **O app está aberto?** Com o jogo aberto na tela os avisos não chegam como notificação (aparecem no jogo).
 - **Servidor dormindo:** abra `https://SEU-ENDERECO.onrender.com/api/health`. Se demorar ~1 minuto para responder,
-  ele estava dormindo — configure o "despertador" do passo 4.
-- **As chaves VAPID mudaram** (por exemplo, o servidor reiniciou antes de você colar as chaves no passo 3):
-  cole as chaves nas variáveis de ambiente e, no jogo, **desative e ative as notificações de novo**. (O app também
-  tenta consertar sozinho quando é aberto.)
+  ele estava dormindo — confira nos Logs a linha `[keep-awake]` e, se precisar, configure o "despertador" externo do
+  passo 4.
+- **As chaves mudaram** (alguém alterou o `VAPID_SEED` na aba Environment): no jogo, **desative e ative as
+  notificações de novo**. (O app também tenta consertar sozinho quando é aberto.)
 - **Horário silencioso:** se você configurou um horário silencioso no jogo, avisos não urgentes esperam ele terminar.
 
 **"Enviar teste" mostra um erro:** leia a mensagem. Se disser que o aparelho "não está inscrito" ou que a inscrição
@@ -204,5 +206,20 @@ servidor nos Ajustes e tente de novo.
 **Ver o que o servidor está fazendo:** no Render, abra a aba **Logs**. Linhas com `[push]` mostram envios com
 problema; `[sim]` mostra problemas com a simulação do jogo.
 
-**Onde ficam os dados no servidor:** na pasta `server/data/` (`vapid.json` com as chaves e `store.json` com os
-bichos). Não apague o `vapid.json`, a não ser que queira chaves novas (aí todos precisam reativar as notificações).
+**Onde ficam os dados no servidor:** na pasta `server/data/` (`store.json` com os bichos de quem ativou avisos e,
+quando não há `VAPID_SEED`, `vapid.json` com as chaves). Não apague o `vapid.json`, a não ser que queira chaves novas
+(aí todos precisam reativar as notificações).
+
+---
+
+## 8. Chamar outras pessoas para jogar
+
+- Mande o link `https://SEU-ENDERECO.onrender.com` (WhatsApp, Instagram, e-mail…). Ele aparece com a imagem de
+  prévia do jogo.
+- Cada pessoa joga com o **próprio bicho**, salvo no **próprio celular**: não precisa de conta, login nem do Claude.
+- Para receber avisos, cada pessoa instala pelo navegador (passo 5). O jogo mostra as instruções do iPhone sozinho.
+- **Endereço mais bonito (opcional):** se você comprar um domínio (por exemplo `bichoverso.com.br`), ligue-o em
+  Render → serviço → **Settings → Custom Domains** e siga as instruções. Depois defina a variável `PUBLIC_URL` com o
+  novo endereço (aba Environment) para a imagem de prévia usar o domínio novo.
+- **Lojas de apps (App Store / Google Play):** não são necessárias — o BichoVerso se instala direto pelo navegador.
+  Publicar nas lojas exige contas de desenvolvedor pagas e um empacotamento extra.

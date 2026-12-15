@@ -15,15 +15,29 @@ dar remédio, brincar**, e também limpar, pôr para dormir e fazer carinho.
   espécies. Abandonado, ele adoece e pode morrer.
 - **Modo de teste:** em Ajustes → Velocidade do tempo, 60× faz 1 minuto real valer 1 hora no jogo.
 
-## Como testar
+## Colocar online para outras pessoas jogarem
 
-| Jeito | O que funciona |
-|---|---|
-| **Link do Claude** (versão de teste) | O jogo todo, salvando o progresso. Sem notificações no celular e sem busca online. |
-| **No seu computador**: `cd server && npm install && npm start`, depois abra http://localhost:8080 | Tudo, incluindo notificações no navegador do computador. |
-| **Publicado na internet** (Render, grátis) e instalado no celular | Tudo, incluindo notificações no celular com o app fechado. Passo a passo: [docs/DEPLOY.md](docs/DEPLOY.md). |
+1. **Suba a pasta para o GitHub** (pelo site ou pelo GitHub Desktop). As pastas `server/node_modules` e
+   `server/data` não vão junto.
+2. **Publique no Render** (grátis): render.com → **New + → Blueprint** → escolha o repositório → **Apply**.
+   O arquivo `render.yaml` já configura tudo: as chaves de notificação são geradas sozinhas e o servidor se mantém
+   acordado. Se o repositório for público, dá até para usar um botão de um clique — troque `SEU-USUARIO` abaixo:
 
-Precisa do Node.js 20 ou mais novo (https://nodejs.org).
+   `https://render.com/deploy?repo=https://github.com/SEU-USUARIO/bichoverso`
+
+3. **Mande o link** `https://bichoverso-XXXX.onrender.com` para quem quiser jogar. Cada pessoa joga com o próprio
+   bicho, salvo no próprio celular, sem conta e sem login. No iPhone: Safari → Compartilhar → Adicionar à Tela de
+   Início, e o jogo pergunta se a pessoa quer receber avisos.
+
+Passo a passo detalhado e solução de problemas: [docs/DEPLOY.md](docs/DEPLOY.md).
+
+Pronto para uso público: limite de pedidos por conexão, proteção contra dados malformados, cabeçalhos de segurança,
+limpeza automática de aparelhos que pararam de jogar (45 dias) e uma página "Sobre e privacidade" no jogo.
+
+## Testar no seu computador
+
+`cd server && npm install && npm start`, depois abra http://localhost:8080 no Chrome (as notificações funcionam no
+computador porque `localhost` conta como endereço seguro). Precisa do Node.js 20 ou mais novo (https://nodejs.org).
 
 ## Como o projeto está organizado
 

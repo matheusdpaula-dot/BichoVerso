@@ -19,13 +19,32 @@ export function generateVapidKeys() {
   return { publicKey: b64url(ecdh.getPublicKey()), privateKey: b64url(priv) };
 }
 
+const P256_ORDER = BigInt('0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551');
+
+/**
+ * Deterministic VAPID key pair from a secret seed (e.g. a random value the host generates once, like
+ * Render's `generateValue: true`). Same seed → same keys, so nothing has to be copied by hand.
+ */
+export function deriveVapidKeys(seed) {
+  for (let i = 0; i < 100; i++) {
+    const d = crypto.createHmac('sha256', String(seed)).update(`bichoverso-vapid-v1:${i}`).digest();
+    const n = BigInt('0x' + d.toString('hex'));
+    if (n === 0n || n >= P256_ORDER) continue;
+    const ecdh = crypto.createECDH('prime256v1');
+    ecdh.setPrivateKey(d);
+    return { publicKey: b64url(ecdh.getPublicKey()), privateKey: b64url(d) };
+  }
+  throw new Error('não foi possível derivar chaves VAPID da semente');
+}
+
 function looksLikeKey(s, bytes) {
   if (typeof s !== 'string' || !/^[A-Za-z0-9_-]+={0,2}$/.test(s)) return false;
   return Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base64').length === bytes;
 }
 
 /**
- * VAPID keys from env (VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY / VAPID_SUBJECT), else from DATA_DIR/vapid.json,
+ * VAPID keys from env (VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY / VAPID_SUBJECT), else derived from VAPID_SEED,
+ * else from DATA_DIR/vapid.json,
  * else generated once and persisted there (printed so the owner can copy them into the host's env settings).
  */
 export function loadVapidKeys({ dataDir, env = process.env, logger = console } = {}) {
@@ -40,6 +59,11 @@ export function loadVapidKeys({ dataDir, env = process.env, logger = console } =
   }
   if (envPub || envPriv) {
     logger.warn?.('[vapid] Só uma das variáveis VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY foi definida; ignorando as duas.');
+  }
+  const seed = (env.VAPID_SEED || '').trim();
+  if (seed) {
+    if (seed.length < 16) logger.warn?.('[vapid] VAPID_SEED é curta demais (use 16+ caracteres aleatórios).');
+    else return { ...deriveVapidKeys(seed), subject, source: 'seed' };
   }
 
   const file = path.join(dataDir, VAPID_FILE);

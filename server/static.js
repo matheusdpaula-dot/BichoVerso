@@ -85,7 +85,7 @@ async function statFile(p) {
   }
 }
 
-export function createStaticHandler({ root, logger = console } = {}) {
+export function createStaticHandler({ root, logger = console, htmlTransform = null } = {}) {
   const rootAbs = path.resolve(root);
   const gzCache = new Map(); // key: path|mtime|size -> Buffer
   const GZ_CACHE_MAX = 200;
@@ -125,6 +125,25 @@ export function createStaticHandler({ root, logger = console } = {}) {
     }
 
     const wantsGzip = compressible && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
+    if (htmlTransform && ext === '.html') {
+      let body;
+      try {
+        body = Buffer.from(htmlTransform(await fsp.readFile(filePath, 'utf8'), filePath), 'utf8');
+      } catch (err) {
+        logger.warn?.('[static] html transform failed, sending raw:', err.message);
+      }
+      if (body) {
+        if (wantsGzip) {
+          body = zlib.gzipSync(body, { level: 6 });
+          headers['Content-Encoding'] = 'gzip';
+        }
+        if (!compressible && body.length > 1024) headers.Vary = 'Accept-Encoding';
+        headers['Content-Length'] = body.length;
+        res.writeHead(200, headers);
+        res.end(req.method === 'HEAD' ? undefined : body);
+        return;
+      }
+    }
     if (wantsGzip) {
       try {
         const gz = await getGzip(filePath, st);

@@ -16,7 +16,8 @@ import { openSettingsSheet } from './ui/settings.js';
 import { openZooSheet } from './ui/zoo.js';
 import { openAwaySheet } from './ui/away.js';
 import { runMinigame } from './ui/minigame.js';
-import { toast, closeAllSheets, dismissToasts } from './ui/sheet.js';
+import { toast, closeAllSheets, dismissToasts, hasOpenSheet } from './ui/sheet.js';
+import { openNotificationInvite, openAboutSheet } from './ui/invite.js';
 import { createSound } from './ui/sound.js';
 import { safe, withTimeout, randomSeed } from './ui/dom.js';
 
@@ -214,7 +215,10 @@ function handleEvents(events, mode) {
     if (!ev) continue;
     if (ev.type === 'died' || ev.type === 'graduated') ended = true;
     if (mode === 'live') {
-      if (ev.type === 'hatched') Promise.resolve(safe(() => app.screen?.onHatched?.())).catch((e) => console.warn(e));
+      if (ev.type === 'hatched') {
+        Promise.resolve(safe(() => app.screen?.onHatched?.())).catch((e) => console.warn(e));
+        scheduleInvite(5000);
+      }
       else if (ev.type === 'grew') Promise.resolve(safe(() => app.screen?.onGrew?.(app.currentStatus()?.stage))).catch((e) => console.warn(e));
       if (ev.notify || IMPORTANT.has(ev.type)) {
         const t = app.eventTexts(ev);
@@ -292,6 +296,7 @@ function catchUp({ initial = false } = {}) {
   if (initial) route();
   else if (d.pet && d.pet.alive === false && app.screenName !== 'farewell') showScreen('farewell');
   if (!d.pet) return;
+  if (initial) scheduleInvite(8000);
   const unseen = collectUnseen(events);
   if (unseen.length && !app.awayOpen) {
     app.awayOpen = true;
@@ -301,6 +306,33 @@ function catchUp({ initial = false } = {}) {
   app.refresh();
   save(true);
 }
+
+// ------------------------------------------------------------------ notification invite (once)
+let inviteTimer = 0;
+function scheduleInvite(ms) {
+  clearTimeout(inviteTimer);
+  inviteTimer = setTimeout(maybeInviteNotifications, ms);
+}
+
+function maybeInviteNotifications() {
+  const d = app.data;
+  if (!app.push || !d || d.settings.notifications || d.settings.notifAsked) return;
+  if (!d.pet || d.pet.alive === false || d.pet.stage === 'egg' || app.screenName !== 'game') return;
+  if (document.visibilityState === 'hidden' || hasOpenSheet() || app.busy) {
+    scheduleInvite(6000);
+    return;
+  }
+  const sup = safe(() => app.push.pushSupport(), null);
+  if (!sup || sup.artifact) return;
+  const iosNeedsInstall = !!(sup.ios && !sup.standalone);
+  if (!sup.canPush && !iosNeedsInstall) return;
+  if (safe(() => app.push.notificationPermission(), 'unsupported') === 'denied') return;
+  d.settings.notifAsked = true;
+  save(true);
+  openNotificationInvite(app, { name: d.pet.name, iosNeedsInstall });
+}
+
+app.openAbout = () => openAboutSheet();
 
 // ------------------------------------------------------------------ main loop
 function loop() {

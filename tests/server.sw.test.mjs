@@ -339,6 +339,7 @@ if (chromium) {
     storeDebounceMs: 10,
     logger: quiet,
     env: {},
+    csp: false, // the test page uses an inline script; the real game has none
     sendPush: async (sub, payload, opts) => {
       calls.push({ sub, payload: JSON.parse(payload), opts });
       return { statusCode: 201 };

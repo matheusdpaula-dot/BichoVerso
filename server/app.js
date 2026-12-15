@@ -16,6 +16,66 @@ const FOREGROUND_MS = 90e3;
 const DEFAULT_HORIZON_MS = 3 * 24 * 3600e3;
 const MAX_DEVICES = 20000;
 const TEST_MIN_INTERVAL_MS = 3000;
+const INACTIVE_DEVICE_MS = 45 * 24 * 3600e3; // devices that never synced again in 45 days are forgotten
+const PRUNE_INTERVAL_MS = 3600e3;
+
+// Content-Security-Policy for the game pages (the dev page render-gallery.html uses an inline script and is exempt).
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self' https:",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "frame-ancestors 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+].join('; ');
+
+/** Token bucket per client IP for /api/* (anti-flood; generous because mobile carriers share IPs). */
+export function createRateLimiter({ perMinute = 300, burst = perMinute, now = () => Date.now() } = {}) {
+  const buckets = new Map();
+  const refillPerMs = perMinute / 60000;
+  return function take(key) {
+    const t = now();
+    let b = buckets.get(key);
+    if (!b) {
+      if (buckets.size >= 50000) {
+        for (const [k, v] of buckets) if (t - v.t > 120e3) buckets.delete(k);
+        if (buckets.size >= 50000) buckets.clear();
+      }
+      b = { tokens: burst, t };
+      buckets.set(key, b);
+    }
+    b.tokens = Math.min(burst, b.tokens + (t - b.t) * refillPerMs);
+    b.t = t;
+    if (b.tokens < 1) return Math.ceil((1 - b.tokens) / refillPerMs / 1000) || 1; // seconds to wait
+    b.tokens -= 1;
+    return 0;
+  };
+}
+
+/** Client IP: the right-most X-Forwarded-For entry is the one added by the host's own proxy (Render etc.). */
+function clientIp(req) {
+  const xff = String(req.headers['x-forwarded-for'] || '');
+  const last = xff.split(',').map((x) => x.trim()).filter(Boolean).pop();
+  return last || req.socket?.remoteAddress || 'unknown';
+}
+
+/** Public https origin of this deployment (for absolute og:image / og:url), or ''. */
+function publicOrigin(env) {
+  const raw = String(env.PUBLIC_URL || env.RENDER_EXTERNAL_URL || '').trim();
+  if (!raw) return '';
+  try {
+    const u = new URL(raw);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.origin + u.pathname.replace(/\/+$/, '') : '';
+  } catch {
+    return '';
+  }
+}
 const DEVICE_ID_RE = /^[A-Za-z0-9_.:-]{3,128}$/;
 const B64URL_RE = /^[A-Za-z0-9_-]+={0,2}$/;
 
@@ -220,7 +280,20 @@ export async function createApp(options = {}) {
   const sendPush = options.sendPush || createWebPushSender(vapid);
   const sim = createSimLoader(simModule, logger, env, publicDir);
   const scheduler = createScheduler({ store, sendPush, now, logger });
-  const handleStatic = createStaticHandler({ root: publicDir, logger });
+  const origin = publicOrigin(env);
+  const htmlTransform = origin
+    ? (html) =>
+        html.replace(/(<meta\s+property="og:(?:image|url)"\s+content=")([^"]*)"/g, (m, head, rel) => {
+          if (/^https?:/i.test(rel)) return m;
+          return `${head}${new URL(rel || './', origin + '/').href}"`;
+        })
+    : null;
+  const handleStatic = createStaticHandler({ root: publicDir, logger, htmlTransform });
+  const useCsp = options.csp !== false && env.CSP !== '0';
+  const rateLimit =
+    options.rateLimit === false
+      ? () => 0
+      : createRateLimiter({ perMinute: Number(env.RATE_LIMIT_PER_MIN) || 300, now });
   const startedAt = Date.now();
   sim.get(); // warm up: logs a clear error early if sim.js is missing
 
@@ -454,9 +527,26 @@ export async function createApp(options = {}) {
         res.end('Requisição inválida');
         return;
       }
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+      res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+      if (String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https') {
+        res.setHeader('Strict-Transport-Security', 'max-age=15552000');
+      }
       if (pathname === '/api' || pathname.startsWith('/api/')) {
+        if (req.method !== 'OPTIONS') {
+          const wait = rateLimit(clientIp(req));
+          if (wait) {
+            req.resume();
+            return sendJson(res, 429, { ok: false, error: 'Muitas requisições. Espere um pouquinho e tente de novo.' }, { 'Retry-After': String(wait) });
+          }
+        }
         await handleApi(req, res, pathname);
       } else {
+        if (useCsp && !/render-gallery\.html$/.test(pathname)) {
+          res.setHeader('Content-Security-Policy', CSP);
+          res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+        }
         await handleStatic(req, res, pathname);
       }
     } catch (err) {
@@ -475,12 +565,30 @@ export async function createApp(options = {}) {
   server.headersTimeout = 20000;
   server.keepAliveTimeout = 5000;
 
+  /** Forget devices that have not synced for INACTIVE_DEVICE_MS (players who stopped playing). */
+  function pruneDevices(t = now()) {
+    let removed = 0;
+    for (const [id, dev] of store.devices) {
+      const last = Math.max(dev.lastSyncAt || 0, dev.updatedAt || 0, dev.createdAt || 0);
+      if (t - last > INACTIVE_DEVICE_MS) {
+        store.remove(id);
+        removed++;
+      }
+    }
+    if (removed) logger.info?.(`[store] ${removed} aparelho(s) inativo(s) removido(s)`);
+    return removed;
+  }
+
   let interval = null;
+  let pruneTimer = null;
   function startScheduler() {
     if (schedulerIntervalMs > 0 && !interval) {
       interval = setInterval(() => {
         scheduler.run().catch((err) => logger.error?.('[scheduler]', err));
       }, schedulerIntervalMs);
+      pruneDevices();
+      pruneTimer = setInterval(() => pruneDevices(), PRUNE_INTERVAL_MS);
+      pruneTimer.unref?.();
     }
   }
 
@@ -494,6 +602,7 @@ export async function createApp(options = {}) {
     dataDir,
     /** Run one scheduler pass now (tests drive time via the injected `now`). */
     runScheduler: () => scheduler.run(),
+    pruneDevices,
     listen(port = 8080, host = '0.0.0.0') {
       return new Promise((resolve, reject) => {
         server.once('error', reject);
@@ -506,7 +615,9 @@ export async function createApp(options = {}) {
     },
     async close() {
       if (interval) clearInterval(interval);
+      if (pruneTimer) clearInterval(pruneTimer);
       interval = null;
+      pruneTimer = null;
       await new Promise((resolve) => {
         server.close(() => resolve());
         server.closeIdleConnections?.();

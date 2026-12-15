@@ -764,3 +764,16 @@ img, svg { max-width: 100%; }
   }
   .confetti { display: none; }
 }
+
+/* ---------- notification invite + about (public release) */
+.invite { display: grid; gap: 12px; justify-items: center; text-align: center; padding-bottom: 4px; }
+.invite-art { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: var(--sun); color: #3d2a00; box-shadow: 0 6px 0 #d79f17; }
+.invite-art svg { width: 44px; height: 44px; }
+.invite-art .invite-bell { animation: invite-ring 2.4s ease-in-out infinite; transform-origin: 50% 12%; }
+.invite-lead { font-size: 17px; line-height: 1.45; margin: 4px 0 0; max-width: 34ch; }
+.invite .howto { text-align: start; width: 100%; }
+.sheet-invite .sheet-footer { display: grid; gap: 8px; }
+@keyframes invite-ring { 0%, 60%, 100% { transform: rotate(0); } 66% { transform: rotate(14deg); } 72% { transform: rotate(-12deg); } 78% { transform: rotate(8deg); } 84% { transform: rotate(-5deg); } }
+@media (prefers-reduced-motion: reduce) { .invite-art .invite-bell { animation: none; } }
+.about-sheet p { margin: 0 0 12px; line-height: 1.55; }
+.about-sheet .settings-group:first-child { margin-top: 0; }

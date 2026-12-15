@@ -121,7 +121,9 @@ export function openSettingsSheet(app) {
   const zooBtn = h('button', { class: 'list-btn', type: 'button' }, icon('paw'), h('span', { text: 'Abrir o Zoológico' }), icon('chevron', 'list-chev'));
   encBtn.addEventListener('click', () => app.openEncyclopedia());
   zooBtn.addEventListener('click', () => app.openZoo());
-  const petSection = h('section', { class: 'setting-card list-card' }, app.species ? encBtn : null, zooBtn);
+  const aboutBtn = h('button', { class: 'list-btn', type: 'button' }, icon('info'), h('span', { text: 'Sobre e privacidade' }), icon('chevron', 'list-chev'));
+  aboutBtn.addEventListener('click', () => app.openAbout?.());
+  const petSection = h('section', { class: 'setting-card list-card' }, app.species ? encBtn : null, zooBtn, aboutBtn);
 
   // ---------- advanced
   const urlId = uid('url');
