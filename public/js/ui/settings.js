@@ -127,7 +127,7 @@ export function openSettingsSheet(app) {
 
   // ---------- advanced
   const urlId = uid('url');
-  const urlInput = h('input', { id: urlId, class: 'text-input', type: 'url', inputmode: 'url', placeholder: 'Vazio = mesmo endereço do app', value: s.serverUrl || '', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off' });
+  const urlInput = h('input', { id: urlId, class: 'text-input', type: 'url', inputmode: 'url', placeholder: app.defaultServerUrl ? 'Vazio = servidor padrão do jogo' : 'Vazio = mesmo endereço do app', value: s.serverUrl || '', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off' });
   const saveUrl = () => {
     const v = urlInput.value.trim().replace(/\/+$/, '');
     if (v && !/^https?:\/\/[^\s]+$/i.test(v)) {
@@ -136,7 +136,7 @@ export function openSettingsSheet(app) {
     }
     if (v !== (app.data.settings.serverUrl || '')) {
       app.setServerUrl(v);
-      toast(v ? 'Servidor salvo.' : 'Usando o mesmo endereço do app.', { kind: 'good', group: 'settings' });
+      toast(v ? 'Servidor salvo.' : app.defaultServerUrl ? 'Usando o servidor padrão do jogo.' : 'Usando o mesmo endereço do app.', { kind: 'good', group: 'settings' });
     }
   };
   urlInput.addEventListener('change', saveUrl);

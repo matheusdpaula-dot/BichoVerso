@@ -5,6 +5,7 @@
   "description": "Build helpers: node tools/build-file.mjs creates dist/BichoVerso.html (single-file offline version).",
   "devDependencies": {
     "@fontsource/fredoka": "^5.1.0",
-    "esbuild": "^0.24.0"
+    "esbuild": "^0.24.0",
+    "wrangler": "^4.173.1"
   }
 }

@@ -281,13 +281,17 @@ export async function createApp(options = {}) {
   const sim = createSimLoader(simModule, logger, env, publicDir);
   const scheduler = createScheduler({ store, sendPush, now, logger });
   const origin = publicOrigin(env);
-  const htmlTransform = origin
-    ? (html) =>
-        html.replace(/(<meta\s+property="og:(?:image|url)"\s+content=")([^"]*)"/g, (m, head, rel) => {
-          if (/^https?:/i.test(rel)) return m;
-          return `${head}${new URL(rel || './', origin + '/').href}"`;
-        })
-    : null;
+  const htmlTransform = (html) => {
+    // this server is the notification server: ignore a default meant for static hosting (GitHub Pages)
+    let out = html.replace(/(<meta\s+name="bichoverso-server"\s+content=")[^"]*"/g, '$1"');
+    if (origin) {
+      out = out.replace(/(<meta\s+property="og:(?:image|url)"\s+content=")([^"]*)"/g, (m, head, rel) => {
+        if (/^https?:/i.test(rel)) return m;
+        return `${head}${new URL(rel || './', origin + '/').href}"`;
+      });
+    }
+    return out;
+  };
   const handleStatic = createStaticHandler({ root: publicDir, logger, htmlTransform });
   const useCsp = options.csp !== false && env.CSP !== '0';
   const rateLimit =

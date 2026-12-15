@@ -3,3 +3,4 @@ server/data/
 dist/
 tests/out/
 *.zip
+.wrangler/

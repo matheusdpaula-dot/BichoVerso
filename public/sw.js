@@ -5,7 +5,7 @@
  */
 'use strict';
 
-const VERSION = 'bv-2026-12-15b';
+const VERSION = 'bv-2026-12-15c';
 const CACHE_PREFIX = 'bichoverso-runtime-';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
 const CONFIG_CACHE = 'bichoverso-push-config'; // written by js/push/client.js: { apiBase, deviceId, vapidKey }

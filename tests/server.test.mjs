@@ -851,6 +851,22 @@ await test('public: security headers, CSP on the game, absolute og:image/og:url 
   await s.app.close();
 });
 
+await test('public: the page default notification server (meant for GitHub Pages) is blanked by this server', async () => {
+  const pub = tmpDir('pub');
+  fs.writeFileSync(
+    path.join(pub, 'index.html'),
+    '<!DOCTYPE html><html><head><meta name="bichoverso-server" content="https://bichoverso.exemplo.workers.dev"></head><body>oi</body></html>',
+  );
+  const s = await startApp({ publicDir: pub });
+  const r = await s_get(s.port, '/');
+  assert.equal(r.status, 200);
+  assert.match(r.text, /<meta name="bichoverso-server" content="">/);
+  assert.doesNotMatch(r.text, /workers\.dev/);
+  const real = fs.readFileSync(path.join(ROOT, "public", "index.html"), 'utf8');
+  assert.match(real, /<meta name="bichoverso-server" content="[^"]*">/, 'public/index.html has the meta tag');
+  await s.app.close();
+});
+
 await test('public: devices that stop playing for 45 days are pruned', async () => {
   const s = await startApp();
   await s.api('POST', '/api/subscribe', { deviceId: 'd_old001', subscription: makeSub() });

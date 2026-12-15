@@ -1,22 +1,74 @@
 # Como colocar o BichoVerso no ar (com notificações no celular)
 
-Este guia é para quem **não é programador**. Siga os passos na ordem. Leva uns 30–40 minutos na primeira vez.
+Este guia é para quem **não é programador**. Siga os passos na ordem.
 
 **Por que precisa de um servidor?** O jogo continua "rodando" com o app fechado. Para o celular apitar quando o bicho
-fica com fome, com sede, doente, dorme, cresce… alguém precisa mandar o aviso na hora certa — esse é o servidor do
-BichoVerso. Ele também entrega os arquivos do jogo. E as notificações só funcionam em endereços **https://**
-(seguros); o Render, que usamos abaixo, dá isso de graça.
+fica com fome, com sede, doente, dorme, cresce… alguém precisa mandar o aviso na hora certa: esse é o servidor de
+avisos do BichoVerso. As notificações também só funcionam em endereços **https://** (seguros).
 
-**Resumo:** colocar a pasta no GitHub → clicar em publicar no Render → mandar o link para quem quiser jogar.
+Há dois jeitos de publicar. Os dois são grátis:
+
+| | Onde fica o jogo | Onde ficam os avisos | Pede cartão? |
+|---|---|---|---|
+| **Recomendado** | GitHub Pages | Cloudflare Workers | Não |
+| Alternativa | Render (jogo e avisos juntos) | Render | Pode pedir, para verificação |
+
 Cada pessoa joga com o próprio bicho, salvo no próprio celular; não precisa de conta nem de login.
 
-O que você vai precisar:
+---
 
-- um computador (Windows, Mac ou Linux);
-- uma conta grátis no **GitHub** (github.com) e outra no **Render** (render.com);
-- o celular (iPhone com iOS 16.4 ou mais novo, ou Android com Chrome).
+## Jeito recomendado: GitHub Pages + Cloudflare (grátis, sem cartão)
+
+### 1. O jogo no GitHub Pages
+
+1. Coloque o projeto num repositório do GitHub (veja a seção 2 mais abaixo, se ainda não colocou).
+2. No repositório: **Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: main,
+   pasta / (root) → Save**.
+3. Em 1–2 minutos o jogo abre em `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/` (o `index.html` da raiz leva
+   para o app completo, que fica na pasta `public/`).
+
+### 2. Os avisos no Cloudflare Workers
+
+1. Crie uma conta grátis em <https://dash.cloudflare.com/sign-up> (só e-mail e senha).
+2. No painel: **Workers & Pages → Create → Import a repository** (aba Workers).
+3. Toque em **Connect GitHub**, autorize o Cloudflare a ver o repositório do BichoVerso e escolha ele.
+4. Na tela de configuração deixe tudo como veio (nome **bichoverso**, comando de deploy `npx wrangler deploy`) e
+   toque em **Deploy**. O arquivo `wrangler.jsonc` da raiz já diz ao Cloudflare o que fazer.
+5. Quando terminar, aparece o endereço do servidor, algo como `https://bichoverso.SEU-NOME.workers.dev`. Abra ele: a
+   página deve dizer **"O servidor de avisos do BichoVerso está funcionando"**.
+
+Não há chave nem senha para copiar: o servidor cria sozinho as chaves das notificações no primeiro uso e guarda para
+sempre. Cada vez que você mandar uma mudança para o GitHub, o Cloudflare publica a versão nova sozinho.
+
+### 3. Ligar o jogo ao servidor de avisos
+
+Em `public/index.html`, coloque o endereço do passo anterior nesta linha e mande a mudança para o GitHub:
+
+```html
+<meta name="bichoverso-server" content="https://bichoverso.SEU-NOME.workers.dev">
+```
+
+Pronto: quem abrir o link do GitHub Pages recebe os avisos (no iPhone, depois de pôr o jogo na Tela de Início; veja a
+seção 5).
+
+### Quanto o plano grátis do Cloudflare aguenta?
+
+O plano grátis dá **100 mil pedidos por dia**. O jogo aberto conversa com o servidor mais ou menos uma vez por minuto,
+então dá para **cerca de mil horas de jogo por dia**, somando todos os jogadores. Com o jogo fechado, só os avisos
+contam. Se um dia passar do limite, nada é cobrado: os avisos param até o dia seguinte e o jogo continua funcionando.
+
+### Problemas com o Cloudflare
+
+- **O deploy falhou com "name" diferente:** o nome do Worker no Cloudflare precisa ser `bichoverso`, igual ao
+  `wrangler.jsonc`.
+- **A página do servidor abre, mas o jogo diz que não conseguiu falar com o servidor:** confira se o endereço em
+  `public/index.html` começa com `https://` e não tem espaço; depois de mandar para o GitHub, espere 1–2 minutos e
+  recarregue o jogo.
+- **Ver o que o servidor está fazendo:** no painel do Cloudflare, abra o Worker **bichoverso → Observability → Logs**.
 
 ---
+
+# Jeito alternativo: tudo no Render
 
 ## 1. Testar no seu computador (opcional, mas recomendado)
 

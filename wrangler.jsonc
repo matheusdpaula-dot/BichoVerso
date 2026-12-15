@@ -1,0 +1,24 @@
+// Cloudflare Workers config for the BichoVerso notification server (worker/index.js).
+// Free plan, no credit card: Cloudflare dashboard → Workers & Pages → Create → Import a repository → this repo → Deploy.
+// The VAPID keys are created by the server itself on first use; there is nothing to copy or configure.
+{
+  "name": "bichoverso",
+  "main": "worker/index.js",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "vars": {
+    // Address of the game (shown on the server's home page, and sent to the push services as the contact).
+    "GAME_URL": "https://matheusdpaula-dot.github.io/BichoVerso/",
+    "VAPID_SUBJECT": "https://matheusdpaula-dot.github.io/BichoVerso/"
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "DEVICES", "class_name": "Device" },
+      { "name": "ENDPOINTS", "class_name": "Endpoint" },
+      { "name": "KEYS", "class_name": "Keys" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Device", "Endpoint", "Keys"] }]
+}

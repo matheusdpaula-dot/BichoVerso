@@ -144,7 +144,7 @@ export function quietRelease(now, quietHours, tz, tzOffsetMin) {
 
 // ---------- notifications ----------
 
-function pickMostSevere(items) {
+export function pickMostSevere(items) {
   let best = items[0];
   for (const it of items) {
     const r = SEVERITY_RANK[it.severity] - SEVERITY_RANK[best.severity];

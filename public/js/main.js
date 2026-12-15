@@ -25,6 +25,17 @@ const IMPORTANT = new Set(['hatched', 'grew', 'died', 'graduated']);
 const GOOD_EVENTS = new Set(['hatched', 'grew', 'recovered', 'graduated', 'woke_up']);
 const SAVE_THROTTLE = 5000;
 const HEARTBEAT = 60000;
+// Default notification server for static hosting (GitHub Pages): <meta name="bichoverso-server" content="https://...">.
+// Empty = the same server that serves the app (Node server / Render). Settings → Avançado can override it.
+const DEFAULT_SERVER = (() => {
+  try {
+    const v = (document.querySelector('meta[name="bichoverso-server"]')?.content || '').trim();
+    const ok = /^https:\/\/[^\s"'<>]+$/i.test(v) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/i.test(v); // http only for local tests
+    return ok ? v.replace(/\/+$/, '') : '';
+  } catch {
+    return '';
+  }
+})();
 const HIDDEN_TICK = 30000;
 const SEV_KIND = { info: 'info', warn: 'warn', danger: 'danger' };
 
@@ -552,6 +563,12 @@ app.setSound = (on) => {
   }
 };
 
+/** The notification server in use: the one typed in Settings, else the page's default, else this same site. */
+function serverUrl() {
+  return app.data?.settings?.serverUrl || DEFAULT_SERVER;
+}
+app.defaultServerUrl = DEFAULT_SERVER;
+
 app.setServerUrl = (url) => {
   app.data.settings.serverUrl = url || '';
   app.syncOk = null;
@@ -585,7 +602,7 @@ app.setNotifications = async (on) => {
     toast('Notificações não estão disponíveis aqui.', { kind: 'warn', icon: 'bell' });
     return false;
   }
-  const opts = { serverUrl: d.settings.serverUrl || '', deviceId: d.deviceId };
+  const opts = { serverUrl: serverUrl(), deviceId: d.deviceId };
   if (on) {
     let r;
     try {
@@ -628,7 +645,7 @@ app.sendTest = async () => {
       toast(ok ? 'Notificação de teste enviada!' : 'Não consegui mostrar a notificação de teste.', { kind: ok ? 'good' : 'warn', icon: 'bell' });
       return;
     }
-    const r = await app.push.sendTestPush({ serverUrl: d.settings.serverUrl || '', deviceId: d.deviceId });
+    const r = await app.push.sendTestPush({ serverUrl: serverUrl(), deviceId: d.deviceId });
     if (r && r.ok) toast('Pronto! A notificação de teste deve chegar em instantes.', { kind: 'good', icon: 'bell' });
     else toast(`Não deu certo: ${(r && r.error) || 'servidor indisponível'}.`, { kind: 'warn', icon: 'bell', full: true });
   } catch {
@@ -643,7 +660,7 @@ async function sync(foreground = document.visibilityState !== 'hidden') {
   lastHeartbeat = Date.now();
   try {
     const r = await app.push.syncWithServer({
-      serverUrl: d.settings.serverUrl || '',
+      serverUrl: serverUrl(),
       deviceId: d.deviceId,
       pet: d.pet,
       species: app.species,
